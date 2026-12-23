@@ -71,7 +71,9 @@
 <body class="min-h-screen flex flex-col">
   <div class="ambient-grid"></div>
   <div id="topProgress" class="status-bar"></div>
-  <div id="toastBox" class="fixed top-5 right-5 z-50 flex flex-col gap-2.5 max-w-sm"></div>
+
+  <!-- On-Screen Notification Stack (Always visible in-page, even inside Google Sites iframes) -->
+  <div id="toastBox" class="fixed top-24 right-4 sm:right-6 z-50 flex flex-col gap-2.5 max-w-sm w-[calc(100vw-2rem)] pointer-events-none"></div>
 
   <!-- Payment Proof Modal -->
   <div id="sellerProofModal" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 hidden items-center justify-center p-4" onclick="if(event.target===this)closeSellerProof()">
@@ -86,7 +88,7 @@
     </div>
   </div>
 
-  <!-- Live Incoming Inquiry Ringing Banner (Stays active & loops ringtone until accepted or skipped) -->
+  <!-- Persistent On-Screen Inquiry Ringing Banner -->
   <div id="ringingBanner" class="hidden sticky top-20 z-20 bg-[#141110] text-[#FAF8F5] border-b-2 border-[#C6A253] px-4 py-3.5 alert-glow">
     <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3">
@@ -115,12 +117,25 @@
       <div id="headerUserControls" class="hidden items-center gap-2.5">
         <button onclick="testRingtone()" class="btn-press px-3 py-1.5 rounded-xl bg-white/15 text-white text-xs font-bold">Ring Test</button>
         <button id="notifPermBtn" onclick="requestNotificationPermission()" class="btn-press px-3 py-1.5 rounded-xl bg-[#C6A253] text-[#141110] text-xs font-bold">Enable Alerts</button>
+        <button onclick="toggleNotifCenter()" class="btn-press px-3 py-1.5 rounded-xl bg-white/10 text-[#FAF8F5] text-xs font-bold">Inbox (<span id="notifInboxCount">0</span>)</button>
         <span id="alertBell" class="px-3 py-1.5 rounded-full bg-[#800020] text-white text-xs font-bold">0 New Orders</span>
         <button onclick="logoutProvider()" class="btn-press px-4 py-2 rounded-xl border border-white/25 text-xs font-semibold">Logout</button>
       </div>
       <a id="headerBuyerLink" href="index.html" target="_top" class="btn-press text-xs font-bold uppercase tracking-wider px-4 py-2 rounded-xl border border-[#C6A253]/60 text-[#C6A253]">Buyer Portal</a>
     </div>
   </header>
+
+  <!-- On-Screen Notification Center Drawer -->
+  <aside id="notifCenterDrawer" class="hidden fixed top-20 right-4 sm:right-6 z-40 w-80 max-w-[calc(100vw-2rem)] luxury-card rounded-3xl p-4 space-y-3 border-2 border-[#C6A253]/60 fade-in">
+    <div class="flex items-center justify-between border-b border-black/10 pb-2">
+      <span class="text-xs font-extrabold uppercase tracking-wider text-[#800020]">On-Screen Alerts</span>
+      <div class="flex gap-2">
+        <button onclick="clearNotifInbox()" class="text-[11px] font-bold text-black/60 hover:text-black">Clear</button>
+        <button onclick="toggleNotifCenter()" class="text-[11px] font-bold text-[#800020]">Close</button>
+      </div>
+    </div>
+    <div id="notifInboxList" class="max-h-72 overflow-y-auto space-y-2 text-xs"></div>
+  </aside>
 
   <main id="authSection" class="max-w-6xl mx-auto px-4 sm:px-6 py-12 w-full flex-1">
     <div class="grid lg:grid-cols-12 gap-8 items-start">
@@ -246,6 +261,7 @@
 
     let dismissedKeys = JSON.parse(SafeStore.get('ofbuzz_dismissed_keys') || '[]');
     let notifiedKeys = [];
+    let notifInbox = [];
     let allProviderOrders = [];
     let selectedChatOrderId = null;
     let lastSellerMsgCount = -1;
@@ -253,9 +269,7 @@
     let radarPollTimer = null;
     const origDocTitle = document.title;
 
-    // =========================================================================
-    // PERSISTENT LOOPING RINGTONE ENGINE (RINGS CONTINUOUSLY UNTIL ACCEPTED)
-    // =========================================================================
+    // Looping Ringtone Engine
     let _audioCtx = null;
     let _ringLoopTimer = null;
     let _isRinging = false;
@@ -269,9 +283,7 @@
           if (!Ctx) return;
           _audioCtx = new Ctx();
         }
-        if (_audioCtx.state === 'suspended') {
-          _audioCtx.resume().catch(() => {});
-        }
+        if (_audioCtx.state === 'suspended') _audioCtx.resume().catch(() => {});
       } catch (e) {}
     }
     ['pointerdown', 'touchstart', 'click', 'keydown'].forEach(ev => {
@@ -285,38 +297,26 @@
         if (!_audioCtx) return;
         if (_audioCtx.state === 'suspended') _audioCtx.resume().catch(() => {});
         const now = _audioCtx.currentTime;
-        // 2.2-second rich phone ring pattern (dual-harmonic melody + cadence)
         const pattern = [
-          [784, 0.00, 0.16],
-          [988, 0.18, 0.16],
-          [1175, 0.36, 0.18],
-          [1568, 0.56, 0.28],
-          [1175, 0.96, 0.16],
-          [1568, 1.14, 0.34]
+          [784, 0.00, 0.16], [988, 0.18, 0.16], [1175, 0.36, 0.18],
+          [1568, 0.56, 0.28], [1175, 0.96, 0.16], [1568, 1.14, 0.34]
         ];
         pattern.forEach(([freq, offset, dur]) => {
           const start = now + offset;
           const osc1 = _audioCtx.createOscillator();
           const osc2 = _audioCtx.createOscillator();
           const gain = _audioCtx.createGain();
-          osc1.type = 'triangle';
-          osc2.type = 'sine';
+          osc1.type = 'triangle'; osc2.type = 'sine';
           osc1.frequency.setValueAtTime(freq, start);
           osc2.frequency.setValueAtTime(freq * 1.5, start);
           gain.gain.setValueAtTime(0.0001, start);
           gain.gain.exponentialRampToValueAtTime(0.18, start + 0.025);
           gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
-          osc1.connect(gain);
-          osc2.connect(gain);
-          gain.connect(_audioCtx.destination);
-          osc1.start(start);
-          osc2.start(start);
-          osc1.stop(start + dur + 0.03);
-          osc2.stop(start + dur + 0.03);
+          osc1.connect(gain); osc2.connect(gain); gain.connect(_audioCtx.destination);
+          osc1.start(start); osc2.start(start);
+          osc1.stop(start + dur + 0.03); osc2.stop(start + dur + 0.03);
         });
-        if (navigator.vibrate) {
-          try { navigator.vibrate([300, 150, 300]); } catch (e) {}
-        }
+        if (navigator.vibrate) { try { navigator.vibrate([300, 150, 300]); } catch (e) {} }
       } catch (e) {}
     }
 
@@ -333,22 +333,16 @@
         gain.gain.setValueAtTime(0.0001, now);
         gain.gain.exponentialRampToValueAtTime(0.11, now + 0.015);
         gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.12);
-        osc.connect(gain);
-        gain.connect(_audioCtx.destination);
-        osc.start(now);
-        osc.stop(now + 0.14);
+        osc.connect(gain); gain.connect(_audioCtx.destination);
+        osc.start(now); osc.stop(now + 0.14);
       } catch (e) {}
     }
 
     function startLoopingRingtone(openOrders) {
-      if (!openOrders || openOrders.length === 0) {
-        stopLoopingRingtone();
-        return;
-      }
+      if (!openOrders || openOrders.length === 0) { stopLoopingRingtone(); return; }
       ringingBanner.classList.remove('hidden');
       const latest = openOrders[0];
       ringingSummary.textContent = `${openOrders.length} Live Inquiry Waiting — ${latest.orderId} (${latest.platform} • ${latest.quantity} reviews • INR ${latest.totalAmount})`;
-
       if (!_isRinging) {
         _isRinging = true;
         playRingBurst();
@@ -376,11 +370,26 @@
     }
 
     function testRingtone() {
-      _ringMuted = false;
-      muteRingBtn.textContent = 'Mute Ring';
+      _ringMuted = false; muteRingBtn.textContent = 'Mute Ring';
       playRingBurst();
-      showToast('Playing long ringtone pattern (loops automatically when inquiries are open)', 'info', 4500);
+      showToast('Playing long ringtone pattern (loops automatically when inquiries are open)', 'info', 4500, 'Ring Test');
     }
+
+    function pushInboxAlert(title, msg, kind) {
+      notifInbox.unshift({ title, msg, kind, time: new Date().toLocaleTimeString() });
+      notifInbox = notifInbox.slice(0, 25);
+      notifInboxCount.textContent = String(notifInbox.length);
+      renderNotifInbox();
+    }
+
+    function renderNotifInbox() {
+      notifInboxList.innerHTML = notifInbox.length
+        ? notifInbox.map(n => `<div class="p-2.5 rounded-xl bg-[#FAF8F5] border border-black/10"><div class="flex justify-between text-[10px] font-bold text-[#800020]"><span>${n.title}</span><span>${n.time}</span></div><div class="mt-0.5 text-black/80">${n.msg}</div></div>`).join('')
+        : `<div class="text-center text-black/50 py-6">No alerts yet.</div>`;
+    }
+
+    function toggleNotifCenter() { notifCenterDrawer.classList.toggle('hidden'); }
+    function clearNotifInbox() { notifInbox = []; notifInboxCount.textContent = '0'; renderNotifInbox(); }
 
     function setLoadingBar(active) { const b = document.getElementById('topProgress'); b.style.opacity = active ? '1' : '0'; b.style.width = active ? '75%' : '0%'; }
     function setBtnBusy(btn, busy, label) {
@@ -388,51 +397,43 @@
       if (busy) { btn.dataset.orig = btn.innerHTML; btn.disabled = true; btn.innerHTML = `<span class="spinner mr-1.5 align-middle"></span>${label}`; }
       else { btn.disabled = false; if (btn.dataset.orig) btn.innerHTML = btn.dataset.orig; }
     }
+
     function showToast(msg, type = 'info', durationMs = 4000, title = '') {
       const el = document.createElement('div');
       const isLong = durationMs >= 8000;
-      el.className = `px-4 py-3.5 rounded-2xl text-xs font-bold shadow-2xl border fade-in ${
+      el.className = `pointer-events-auto px-4 py-3.5 rounded-2xl text-xs font-bold shadow-2xl border fade-in ${
         type==='error' ? 'bg-red-950 text-white border-red-500'
-        : isLong ? 'bg-[#141110] text-white border-2 border-[#C6A253] alert-glow max-w-sm'
+        : isLong ? 'bg-[#141110] text-white border-2 border-[#C6A253] alert-glow'
         : 'bg-[#141110]/95 text-[#FAF8F5] border-[#C6A253]/60'
       }`;
       el.innerHTML = title
-        ? `<div class="text-[10px] uppercase tracking-widest text-[#C6A253] font-extrabold mb-1">${title}</div><div>${msg}</div>`
+        ? `<div class="flex justify-between items-center gap-2 text-[10px] uppercase tracking-widest text-[#C6A253] font-extrabold mb-1"><span>${title}</span><button onclick="this.parentElement.parentElement.remove()" class="text-white/70 hover:text-white">X</button></div><div>${msg}</div>`
         : msg;
       toastBox.appendChild(el);
+      pushInboxAlert(title || type.toUpperCase(), msg, type);
       setTimeout(() => el.remove(), durationMs);
     }
+
     async function requestNotificationPermission() {
-      unlockAudio();
-      playRingBurst();
-      if (!('Notification' in window)) {
-        showToast('In-app looping ringtone & banner alerts active', 'info', 3000);
-        return;
-      }
+      unlockAudio(); playRingBurst();
+      if (!('Notification' in window)) { showToast('On-screen alerts & ringtone active', 'info', 3000, 'Alerts'); return; }
       try {
         const perm = await Notification.requestPermission();
         updateNotifBtnState(perm);
-        showToast(perm === 'granted' ? 'System & mobile alerts enabled' : 'In-app looping ringtone & banner active');
-      } catch (e) {
-        showToast('In-app looping ringtone & banner active');
-      }
+        showToast(perm === 'granted' ? 'System & on-screen alerts enabled' : 'On-screen alerts & ringtone active', 'info', 3500, 'Alerts');
+      } catch (e) { showToast('On-screen alerts & ringtone active', 'info', 3500, 'Alerts'); }
     }
+
     function updateNotifBtnState(perm) {
-      if (!notifPermBtn) return;
-      if (perm === 'granted') {
+      if (perm === 'granted' && notifPermBtn) {
         notifPermBtn.textContent = 'Alerts ON';
         notifPermBtn.className = 'px-3 py-1.5 rounded-xl bg-emerald-700 text-white text-xs font-bold';
       }
     }
+
     function fireNativeNotification(title, body, sticky = false) {
       if ('Notification' in window && Notification.permission === 'granted') {
-        try {
-          new Notification(title, {
-            body,
-            icon: 'https://i.pinimg.com/736x/98/0a/b3/980ab3aefe9b8da68321b1576bae328a.jpg',
-            requireInteraction: sticky
-          });
-        } catch (e) {}
+        try { new Notification(title, { body, icon: 'https://i.pinimg.com/736x/98/0a/b3/980ab3aefe9b8da68321b1576bae328a.jpg', requireInteraction: sticky }); } catch (e) {}
       }
     }
 
@@ -460,26 +461,24 @@
       regUpiLink.href = upiUri;
       regQrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(upiUri)}`;
       if ('Notification' in window) updateNotifBtnState(Notification.permission);
-
       if (provider && provider.providerId) enterDashboard();
       else { SafeStore.remove('ofbuzz_provider'); authSection.classList.remove('hidden'); dashboardSection.classList.add('hidden'); }
     }
 
     async function handleRegister(e) {
       e.preventDefault();
-      const f = regProofFile.files[0]; if (!f) return showToast('Upload screenshot', 'error');
+      const f = regProofFile.files[0]; if (!f) return showToast('Upload screenshot', 'error', 3500, 'Error');
       const btn = document.getElementById('regBtn'); setBtnBusy(btn, true, 'Submitting');
       try {
         const b64 = await compressImageToBase64(f);
         const res = await apiCall({ action: 'registerProvider', name: regName.value.trim(), email: regEmail.value.trim(), phone: regPhone.value.trim(), upiId: regUpi.value.trim(), password: regPass.value, txnRef: regTxn.value.trim(), screenshotBase64: b64 });
-        showToast(res.message, res.status === 'success' ? 'info' : 'error');
+        showToast(res.message, res.status === 'success' ? 'info' : 'error', 4500, 'Registration');
         if (res.status === 'success') e.target.reset();
       } finally { setBtnBusy(btn, false); }
     }
 
     async function handleLogin(e) {
-      e.preventDefault();
-      unlockAudio();
+      e.preventDefault(); unlockAudio();
       const btn = document.getElementById('loginBtn'); setBtnBusy(btn, true, 'Signing In');
       try {
         const res = await apiCall({ action: 'loginProvider', identifier: loginId.value.trim(), password: loginPass.value });
@@ -488,14 +487,12 @@
           SafeStore.set('ofbuzz_provider', JSON.stringify(provider));
           if ('Notification' in window && Notification.permission === 'default') requestNotificationPermission();
           enterDashboard();
-        } else showToast(res.message || 'Invalid credentials', 'error');
+        } else showToast(res.message || 'Invalid credentials', 'error', 3500, 'Login Failed');
       } finally { setBtnBusy(btn, false); }
     }
 
     function logoutProvider() {
-      stopLoopingRingtone();
-      SafeStore.remove('ofbuzz_provider');
-      provider = null;
+      stopLoopingRingtone(); SafeStore.remove('ofbuzz_provider'); provider = null;
       if (radarPollTimer) clearInterval(radarPollTimer);
       if (sellerChatTimer) clearInterval(sellerChatTimer);
       location.reload();
@@ -528,12 +525,8 @@
         });
         alertBell.textContent = `${openNow.length} New Orders`;
 
-        // Loop long ringtone continuously while ANY open inquiry remains unclaimed; stop immediately once claimed/gone
-        if (openNow.length > 0) {
-          startLoopingRingtone(openNow);
-        } else {
-          stopLoopingRingtone();
-        }
+        if (openNow.length > 0) startLoopingRingtone(openNow);
+        else stopLoopingRingtone();
 
         openNow.forEach(o => {
           const key = `${o.orderId}:${o.boostVersion || 1}`;
@@ -542,19 +535,13 @@
             const tag = (o.boostVersion || 1) > 1 ? 'PRICE BOOSTED' : 'NEW INQUIRY';
             showToast(
               `${o.orderId} (${o.platform}) | ${o.quantity} reviews @ INR ${o.offeredRatePerReview} | Total INR ${o.totalAmount} [${o.billingType}]`,
-              'info',
-              14000,
-              tag
+              'info', 14000, tag
             );
-            fireNativeNotification(
-              `Ofbuzz ${tag}: ${o.orderId}`,
-              `${o.quantity} reviews @ INR ${o.offeredRatePerReview} (Total INR ${o.totalAmount})`,
-              true
-            );
+            fireNativeNotification(`Ofbuzz ${tag}: ${o.orderId}`, `${o.quantity} reviews @ INR ${o.offeredRatePerReview} (Total INR ${o.totalAmount})`, true);
           }
         });
         renderRadar(openNow); renderMyClaimed(); renderPayouts(data.payouts || []);
-        if (toast) showToast('Feed synced');
+        if (toast) showToast('Feed synced', 'info', 2500, 'Sync');
       } else logoutProvider();
     }
 
@@ -569,15 +556,11 @@
 
     function dismissOrder(orderId, boostVersion) {
       const key = `${orderId}:${boostVersion || 1}`;
-      if (!dismissedKeys.includes(key)) {
-        dismissedKeys.push(key);
-        SafeStore.set('ofbuzz_dismissed_keys', JSON.stringify(dismissedKeys));
-      }
+      if (!dismissedKeys.includes(key)) { dismissedKeys.push(key); SafeStore.set('ofbuzz_dismissed_keys', JSON.stringify(dismissedKeys)); }
       const openNow = allProviderOrders.filter(o => o.orderStatus === 'OPEN' && !dismissedKeys.includes(`${o.orderId}:${o.boostVersion || 1}`));
-      if (openNow.length === 0) stopLoopingRingtone();
-      else startLoopingRingtone(openNow);
+      if (openNow.length === 0) stopLoopingRingtone(); else startLoopingRingtone(openNow);
       renderRadar(openNow);
-      showToast(`Skipped ${orderId} (re-rings if buyer boosts rate)`);
+      showToast(`Skipped ${orderId} (re-rings if buyer boosts rate)`, 'info', 3000, 'Skipped');
     }
 
     async function viewBuyerPaymentProof(orderId, btn) {
@@ -590,7 +573,7 @@
           sellerProofTitle.textContent = `Payment Proof: ${orderId} (${ord.billingType})`;
           sellerProofImg.src = ord.paymentProofBase64;
           sellerProofModal.classList.remove('hidden'); sellerProofModal.classList.add('flex');
-        } else showToast('No payment screenshot attached yet.', 'error');
+        } else showToast('No payment screenshot attached yet.', 'error', 3500, 'Proof');
       } finally { setBtnBusy(btn, false); }
     }
     function closeSellerProof() { sellerProofModal.classList.add('hidden'); sellerProofModal.classList.remove('flex'); }
@@ -624,13 +607,8 @@
       setBtnBusy(btn, true, 'Locking');
       try {
         const res = await apiCall({ action: 'claimOrder', orderId, providerId: provider.providerId });
-        showToast(res.message, res.status === 'success' ? 'info' : 'error');
-        if (res.status === 'success') {
-          stopLoopingRingtone();
-          await refreshProviderData(false);
-          openSellerChat(orderId);
-          switchProviderTab('myorders');
-        }
+        showToast(res.message, res.status === 'success' ? 'info' : 'error', 4000, 'Order Lock');
+        if (res.status === 'success') { stopLoopingRingtone(); await refreshProviderData(false); openSellerChat(orderId); switchProviderTab('myorders'); }
       } finally { setBtnBusy(btn, false); }
     }
 
@@ -658,11 +636,8 @@
 
     async function markDone(orderId, btn) {
       setBtnBusy(btn, true, 'Updating');
-      try {
-        await apiCall({ action: 'updateOrderProgress', orderId, orderStatus: 'COMPLETED' });
-        showToast('Completed. Messages will disappear in 24h.');
-        await refreshProviderData(false);
-      } finally { setBtnBusy(btn, false); }
+      try { await apiCall({ action: 'updateOrderProgress', orderId, orderStatus: 'COMPLETED' }); showToast('Completed. Messages will disappear in 24h.', 'info', 4000, 'Order Done'); await refreshProviderData(false); }
+      finally { setBtnBusy(btn, false); }
     }
 
     async function openSellerChat(orderId) {
@@ -694,7 +669,7 @@
 
     async function sendSellerChat(e) {
       e.preventDefault();
-      if (!selectedChatOrderId) return showToast('Select an order first', 'error');
+      if (!selectedChatOrderId) return showToast('Select an order first', 'error', 3000, 'Chat');
       const text = sellerChatInput.value.trim(); if (!text) return;
       sellerChatBox.insertAdjacentHTML('beforeend', `<div class="p-3 rounded-2xl text-xs bg-[#141110]/70 text-white ml-auto max-w-[80%]"><b>${provider.name}:</b> ${text}</div>`);
       sellerChatBox.scrollTop = sellerChatBox.scrollHeight;
@@ -711,7 +686,7 @@
     async function submitProviderTicket(e) {
       e.preventDefault();
       const res = await apiCall({ action: 'createTicket', userRole: 'Provider', userId: provider.providerId, userName: provider.name, userEmail: provider.email, subject: ptktSubject.value.trim(), description: ptktDesc.value.trim() });
-      showToast(res.message); e.target.reset();
+      showToast(res.message, 'info', 4000, 'Support Case'); e.target.reset();
     }
 
     init();
