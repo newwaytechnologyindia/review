@@ -60,6 +60,11 @@
       background: linear-gradient(90deg, #C6A253, #800020, #C6A253);
       z-index: 9999; transition: width 0.25s ease, opacity 0.3s ease; opacity: 0;
     }
+    @keyframes pulseBorder {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(198, 162, 83, 0.65); }
+      50% { box-shadow: 0 0 0 8px rgba(198, 162, 83, 0); }
+    }
+    .alert-glow { animation: pulseBorder 1.8s infinite; }
   </style>
 
 </head>
@@ -94,7 +99,7 @@
         <span id="alertBell" class="px-3 py-1.5 rounded-full bg-[#800020] text-white text-xs font-bold">0 New Orders</span>
         <button onclick="logoutProvider()" class="btn-press px-4 py-2 rounded-xl border border-white/25 text-xs font-semibold">Logout</button>
       </div>
-      <a id="headerBuyerLink" href="index.html" class="btn-press text-xs font-bold uppercase tracking-wider px-4 py-2 rounded-xl border border-[#C6A253]/60 text-[#C6A253]">Buyer Portal</a>
+      <a id="headerBuyerLink" href="index.html" target="_top" class="btn-press text-xs font-bold uppercase tracking-wider px-4 py-2 rounded-xl border border-[#C6A253]/60 text-[#C6A253]">Buyer Portal</a>
     </div>
   </header>
 
@@ -116,7 +121,7 @@
           <img id="regQrImg" src="" alt="UPI QR" class="h-24 w-24 rounded-xl bg-white p-1 border" />
           <div class="text-xs space-y-1">
             <span class="font-bold text-sm block">Pay INR 99 to ofbuzz@ptsbi</span>
-            <a id="regUpiLink" href="#" class="btn-press inline-block px-3.5 py-1.5 rounded-lg bg-[#800020] text-white font-bold">Open UPI App</a>
+            <a id="regUpiLink" href="#" target="_blank" rel="noopener" class="btn-press inline-block px-3.5 py-1.5 rounded-lg bg-[#800020] text-white font-bold">Open UPI App</a>
           </div>
         </div>
         <form onsubmit="handleRegister(event)" class="space-y-4">
@@ -190,22 +195,44 @@
   </main>
 
   <script>
+    
+  const SafeStore = (() => {
+    const mem = {};
+    return {
+      get(k) {
+        try { const v = window.localStorage.getItem(k); if (v !== null) return v; } catch (e) {}
+        try { const v = window.sessionStorage.getItem(k); if (v !== null) return v; } catch (e) {}
+        return Object.prototype.hasOwnProperty.call(mem, k) ? mem[k] : null;
+      },
+      set(k, v) {
+        mem[k] = String(v);
+        try { window.localStorage.setItem(k, String(v)); } catch (e) {}
+        try { window.sessionStorage.setItem(k, String(v)); } catch (e) {}
+      },
+      remove(k) {
+        delete mem[k];
+        try { window.localStorage.removeItem(k); } catch (e) {}
+        try { window.sessionStorage.removeItem(k); } catch (e) {}
+      }
+    };
+  })();
+
     const API_URL = "https://script.google.com/macros/s/AKfycbyiZ_LpslHCrajsiGpgKs4sVqkANtYoGFN4nbtF2D1KMXypoiA7gf5hEyBJFrsvd0HS/exec";
     const ADMIN_UPI = "ofbuzz@ptsbi";
     let provider = null;
     try {
-      const raw = JSON.parse(localStorage.getItem('ofbuzz_provider') || 'null');
+      const raw = JSON.parse(SafeStore.get('ofbuzz_provider') || 'null');
       if (raw && raw.providerId) provider = raw;
     } catch (e) { provider = null; }
 
-    // Stores dismissed keys as "ORD-123:boostVersion" so boosting re-notifies dismissed sellers
-    let dismissedKeys = JSON.parse(localStorage.getItem('ofbuzz_dismissed_keys') || '[]');
+    let dismissedKeys = JSON.parse(SafeStore.get('ofbuzz_dismissed_keys') || '[]');
     let notifiedKeys = [];
     let allProviderOrders = [];
     let selectedChatOrderId = null;
     let lastSellerMsgCount = -1;
     let sellerChatTimer = null;
     let radarPollTimer = null;
+    const origDocTitle = document.title;
 
     function setLoadingBar(active) { const b = document.getElementById('topProgress'); b.style.opacity = active ? '1' : '0'; b.style.width = active ? '75%' : '0%'; }
     function setBtnBusy(btn, busy, label) {
@@ -213,27 +240,46 @@
       if (busy) { btn.dataset.orig = btn.innerHTML; btn.disabled = true; btn.innerHTML = `<span class="spinner mr-1.5 align-middle"></span>${label}`; }
       else { btn.disabled = false; if (btn.dataset.orig) btn.innerHTML = btn.dataset.orig; }
     }
-    function showToast(msg, type = 'info') {
+    function showToast(msg, type = 'info', durationMs = 4000, title = '') {
       const el = document.createElement('div');
-      el.className = `px-4 py-3 rounded-2xl text-xs font-bold shadow-2xl border fade-in ${type==='error'?'bg-red-950 text-white border-red-500':'bg-[#141110] text-white border-[#C6A253]'}`;
-      el.textContent = msg; toastBox.appendChild(el); setTimeout(() => el.remove(), 4500);
+      const isLong = durationMs >= 8000;
+      el.className = `px-4 py-3.5 rounded-2xl text-xs font-bold shadow-2xl border fade-in ${
+        type==='error' ? 'bg-red-950 text-white border-red-500'
+        : isLong ? 'bg-[#141110] text-white border-2 border-[#C6A253] alert-glow max-w-sm'
+        : 'bg-[#141110]/95 text-[#FAF8F5] border-[#C6A253]/60'
+      }`;
+      el.innerHTML = title
+        ? `<div class="text-[10px] uppercase tracking-widest text-[#C6A253] font-extrabold mb-1">${title}</div><div>${msg}</div>`
+        : msg;
+      toastBox.appendChild(el);
+      setTimeout(() => el.remove(), durationMs);
     }
-    function playAlertBeep() {
+    function playAlertBeep(isLongOrder = false) {
       try {
         const ctx = new (window.AudioContext || window.webkitAudioContext)();
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'sine'; osc.frequency.value = 880;
+        const osc = ctx.createOscillator(); const gain = ctx.createGain();
+        osc.type = 'sine'; osc.frequency.value = isLongOrder ? 920 : 680;
         gain.gain.value = 0.08;
         osc.connect(gain); gain.connect(ctx.destination);
-        osc.start(); setTimeout(() => { osc.stop(); ctx.close(); }, 180);
+        osc.start();
+        setTimeout(() => {
+          if (isLongOrder) osc.frequency.value = 1140;
+        }, 160);
+        setTimeout(() => { osc.stop(); ctx.close(); }, isLongOrder ? 380 : 130);
       } catch (e) {}
     }
     async function requestNotificationPermission() {
-      if (!('Notification' in window)) return showToast('Browser notifications not supported', 'error');
-      const perm = await Notification.requestPermission();
-      updateNotifBtnState(perm);
-      showToast(perm === 'granted' ? 'Mobile & browser alerts enabled' : 'Alert permission denied');
+      if (!('Notification' in window)) {
+        showToast('In-app audio & banner alerts active (iframe mode)', 'info', 3000);
+        return;
+      }
+      try {
+        const perm = await Notification.requestPermission();
+        updateNotifBtnState(perm);
+        showToast(perm === 'granted' ? 'System & mobile alerts enabled' : 'In-app banner & sound alerts active');
+      } catch (e) {
+        showToast('In-app banner & sound alerts active');
+      }
     }
     function updateNotifBtnState(perm) {
       if (!notifPermBtn) return;
@@ -242,10 +288,20 @@
         notifPermBtn.className = 'px-3 py-1.5 rounded-xl bg-emerald-700 text-white text-xs font-bold';
       }
     }
-    function fireNativeNotification(title, body) {
-      playAlertBeep();
+    function fireNativeNotification(title, body, sticky = false) {
+      playAlertBeep(sticky);
+      if (sticky) {
+        document.title = `[NEW ORDER] ${origDocTitle}`;
+        setTimeout(() => { document.title = origDocTitle; }, 10000);
+      }
       if ('Notification' in window && Notification.permission === 'granted') {
-        try { new Notification(title, { body, icon: 'https://i.pinimg.com/736x/98/0a/b3/980ab3aefe9b8da68321b1576bae328a.jpg' }); } catch (e) {}
+        try {
+          new Notification(title, {
+            body,
+            icon: 'https://i.pinimg.com/736x/98/0a/b3/980ab3aefe9b8da68321b1576bae328a.jpg',
+            requireInteraction: sticky
+          });
+        } catch (e) {}
       }
     }
 
@@ -275,7 +331,7 @@
       if ('Notification' in window) updateNotifBtnState(Notification.permission);
 
       if (provider && provider.providerId) enterDashboard();
-      else { localStorage.removeItem('ofbuzz_provider'); authSection.classList.remove('hidden'); dashboardSection.classList.add('hidden'); }
+      else { SafeStore.remove('ofbuzz_provider'); authSection.classList.remove('hidden'); dashboardSection.classList.add('hidden'); }
     }
 
     async function handleRegister(e) {
@@ -297,7 +353,7 @@
         const res = await apiCall({ action: 'loginProvider', identifier: loginId.value.trim(), password: loginPass.value });
         if (res.status === 'success' && res.provider && res.provider.providerId) {
           provider = res.provider;
-          localStorage.setItem('ofbuzz_provider', JSON.stringify(provider));
+          SafeStore.set('ofbuzz_provider', JSON.stringify(provider));
           if ('Notification' in window && Notification.permission === 'default') requestNotificationPermission();
           enterDashboard();
         } else showToast(res.message || 'Invalid credentials', 'error');
@@ -305,7 +361,7 @@
     }
 
     function logoutProvider() {
-      localStorage.removeItem('ofbuzz_provider');
+      SafeStore.remove('ofbuzz_provider');
       provider = null;
       if (radarPollTimer) clearInterval(radarPollTimer);
       if (sellerChatTimer) clearInterval(sellerChatTimer);
@@ -328,7 +384,7 @@
       if (data.status === 'success') {
         if (data.provider) {
           provider = Object.assign(provider, data.provider);
-          localStorage.setItem('ofbuzz_provider', JSON.stringify(provider));
+          SafeStore.set('ofbuzz_provider', JSON.stringify(provider));
           pendingMemberBanner.classList.toggle('hidden', provider.accountStatus === 'ACTIVE');
           memberStatusLabel.textContent = provider.accountStatus;
         }
@@ -343,8 +399,17 @@
           if (!notifiedKeys.includes(key)) {
             notifiedKeys.push(key);
             const tag = (o.boostVersion || 1) > 1 ? 'PRICE BOOSTED' : 'NEW ORDER';
-            showToast(`${tag}: ${o.orderId} - INR ${o.totalAmount} (${o.billingType})`);
-            fireNativeNotification(`Ofbuzz ${tag}`, `${o.orderId}: ${o.quantity} reviews @ INR ${o.offeredRatePerReview} (Total INR ${o.totalAmount})`);
+            showToast(
+              `${o.orderId} (${o.platform}) | ${o.quantity} reviews @ INR ${o.offeredRatePerReview} | Total INR ${o.totalAmount} [${o.billingType}]`,
+              'info',
+              12000,
+              tag
+            );
+            fireNativeNotification(
+              `Ofbuzz ${tag}: ${o.orderId}`,
+              `${o.quantity} reviews @ INR ${o.offeredRatePerReview} (Total INR ${o.totalAmount})`,
+              true
+            );
           }
         });
         renderRadar(openNow); renderMyClaimed(); renderPayouts(data.payouts || []);
@@ -365,7 +430,7 @@
       const key = `${orderId}:${boostVersion || 1}`;
       if (!dismissedKeys.includes(key)) {
         dismissedKeys.push(key);
-        localStorage.setItem('ofbuzz_dismissed_keys', JSON.stringify(dismissedKeys));
+        SafeStore.set('ofbuzz_dismissed_keys', JSON.stringify(dismissedKeys));
       }
       const openNow = allProviderOrders.filter(o => o.orderStatus === 'OPEN' && !dismissedKeys.includes(`${o.orderId}:${o.boostVersion || 1}`));
       renderRadar(openNow);
@@ -423,7 +488,9 @@
 
     function renderMyClaimed() {
       const mine = allProviderOrders.filter(o => o.claimedByProviderId === provider.providerId);
-      myClaimedList.innerHTML = mine.length ? mine.map(o => `
+      myClaimedList.innerHTML = mine.length ? mine.map(o => {
+        const isDone = o.orderStatus === 'COMPLETED' || o.orderStatus === 'SETTLED';
+        return `
         <div class="luxury-card rounded-3xl p-5 space-y-3">
           <div class="flex justify-between items-center">
             <span class="font-bold text-sm">${o.orderId} (${o.orderStatus})</span>
@@ -431,18 +498,23 @@
           </div>
           <a href="${o.targetUrl}" target="_blank" class="text-xs text-[#800020] underline block truncate">${o.targetUrl}</a>
           ${o.hasPaymentProof ? `<button onclick="viewBuyerPaymentProof('${o.orderId}', this)" class="btn-press text-[11px] font-bold text-[#800020] underline">Inspect Payment Proof</button>` : ''}
-          <div class="flex flex-wrap gap-2 pt-1">
-            <button onclick="markDone('${o.orderId}', this)" class="btn-press px-3.5 py-2 rounded-xl bg-emerald-700 text-white text-xs font-bold">Mark Completed</button>
+          <div class="flex flex-wrap gap-2 pt-1 items-center">
+            ${!isDone
+              ? `<button onclick="markDone('${o.orderId}', this)" class="btn-press px-3.5 py-2 rounded-xl bg-emerald-700 text-white text-xs font-bold">Mark Completed</button>`
+              : `<span class="px-3.5 py-2 rounded-xl bg-emerald-100 text-emerald-900 text-xs font-extrabold">Completed</span>`}
             <button onclick="openSellerChat('${o.orderId}')" class="btn-press btn-maroon px-3.5 py-2 rounded-xl text-xs font-bold">Message Buyer</button>
           </div>
-        </div>
-      `).join('') : `<div class="luxury-card rounded-3xl p-8 text-center text-xs text-black/60">No locked orders.</div>`;
+        </div>`;
+      }).join('') : `<div class="luxury-card rounded-3xl p-8 text-center text-xs text-black/60">No locked orders.</div>`;
     }
 
     async function markDone(orderId, btn) {
       setBtnBusy(btn, true, 'Updating');
-      try { await apiCall({ action: 'updateOrderProgress', orderId, orderStatus: 'COMPLETED' }); showToast('Completed. Messages will disappear in 24h.'); refreshProviderData(false); }
-      finally { setBtnBusy(btn, false); }
+      try {
+        await apiCall({ action: 'updateOrderProgress', orderId, orderStatus: 'COMPLETED' });
+        showToast('Completed. Messages will disappear in 24h.');
+        await refreshProviderData(false);
+      } finally { setBtnBusy(btn, false); }
     }
 
     async function openSellerChat(orderId) {
@@ -459,7 +531,14 @@
       const data = await res.json();
       const msgs = data.messages || [];
       if (msgs.length === lastSellerMsgCount) return;
+      const isInitial = lastSellerMsgCount === -1;
+      const newIncoming = msgs.slice(Math.max(0, lastSellerMsgCount)).filter(m => m.senderRole !== 'provider');
       lastSellerMsgCount = msgs.length;
+      if (!isInitial && newIncoming.length > 0) {
+        const latest = newIncoming[newIncoming.length - 1];
+        showToast(`${latest.senderName}: ${latest.message}`, 'info', 2200, 'New Message');
+        fireNativeNotification(`Message from ${latest.senderName}`, latest.message, false);
+      }
       sellerChatBox.innerHTML = msgs.map(m => `<div class="p-3 rounded-2xl text-xs fade-in ${m.senderRole==='provider'?'bg-[#141110] text-white ml-auto max-w-[80%]':'bg-[#F3EFE8] max-w-[80%]'}"><b>${m.senderName}:</b> ${m.message}</div>`).join('');
       sellerChatBox.scrollTop = sellerChatBox.scrollHeight;
     }
