@@ -278,6 +278,46 @@
     };
   })();
 
+    
+    let _audioCtx = null;
+    function unlockAudio() {
+      try {
+        if (!_audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return;
+          _audioCtx = new Ctx();
+        }
+        if (_audioCtx.state === 'suspended') {
+          _audioCtx.resume().catch(() => {});
+        }
+      } catch (e) {}
+    }
+    ['pointerdown', 'touchstart', 'click', 'keydown'].forEach(ev => {
+      document.addEventListener(ev, unlockAudio, { passive: true });
+    });
+    function playToneSequence(notes, gapMs = 140, durSec = 0.18, vol = 0.16) {
+      unlockAudio();
+      try {
+        if (!_audioCtx) return;
+        if (_audioCtx.state === 'suspended') _audioCtx.resume().catch(() => {});
+        const now = _audioCtx.currentTime;
+        notes.forEach((freq, idx) => {
+          const start = now + (idx * gapMs) / 1000;
+          const osc = _audioCtx.createOscillator();
+          const gain = _audioCtx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, start);
+          gain.gain.setValueAtTime(0.0001, start);
+          gain.gain.exponentialRampToValueAtTime(vol, start + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, start + durSec);
+          osc.connect(gain);
+          gain.connect(_audioCtx.destination);
+          osc.start(start);
+          osc.stop(start + durSec + 0.04);
+        });
+      } catch (e) {}
+    }
+
     const API_URL = "https://script.google.com/macros/s/AKfycbyiZ_LpslHCrajsiGpgKs4sVqkANtYoGFN4nbtF2D1KMXypoiA7gf5hEyBJFrsvd0HS/exec";
     const ADMIN_UPI = "ofbuzz@ptsbi";
     let appSettings = { base_rate_per_review: 5, max_discount_percent: 25, admin_upi_id: ADMIN_UPI, min_review_quantity: 5 };
@@ -285,20 +325,12 @@
     let lastMsgCount = -1;
     let chatTimer = null;
 
+    function playPing() { playToneSequence([780, 980], 90, 0.11, 0.14); }
     function setLoadingBar(active) { const b = document.getElementById('topProgress'); b.style.opacity = active ? '1' : '0'; b.style.width = active ? '75%' : '0%'; }
     function setBtnBusy(btn, busy, label) {
       if (!btn) return;
       if (busy) { btn.dataset.orig = btn.innerHTML; btn.disabled = true; btn.innerHTML = `<span class="spinner mr-1.5 align-middle"></span>${label}`; }
       else { btn.disabled = false; if (btn.dataset.orig) btn.innerHTML = btn.dataset.orig; }
-    }
-    function playPing() {
-      try {
-        const ctx = new (window.AudioContext || window.webkitAudioContext)();
-        const osc = ctx.createOscillator(); const gain = ctx.createGain();
-        osc.type = 'sine'; osc.frequency.value = 740; gain.gain.value = 0.06;
-        osc.connect(gain); gain.connect(ctx.destination);
-        osc.start(); setTimeout(() => { osc.stop(); ctx.close(); }, 130);
-      } catch (e) {}
     }
     function showToast(msg, type = 'info', durationMs = 4000, title = '') {
       const el = document.createElement('div');
