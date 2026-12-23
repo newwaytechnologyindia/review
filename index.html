@@ -60,6 +60,11 @@
       background: linear-gradient(90deg, #C6A253, #800020, #C6A253);
       z-index: 9999; transition: width 0.25s ease, opacity 0.3s ease; opacity: 0;
     }
+    @keyframes pulseBorder {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(198, 162, 83, 0.65); }
+      50% { box-shadow: 0 0 0 8px rgba(198, 162, 83, 0); }
+    }
+    .alert-glow { animation: pulseBorder 1.8s infinite; }
   </style>
 
 </head>
@@ -80,7 +85,7 @@
       <div class="flex items-center gap-2.5">
         <button onclick="switchTab('create')" class="btn-press px-4 py-2 rounded-xl bg-[#F3EFE8] text-xs font-bold">New Order</button>
         <button onclick="switchTab('track')" class="btn-press btn-maroon px-4 py-2 rounded-xl text-xs font-bold">Search & Chat</button>
-        <a href="weserve.html" class="btn-press hidden sm:inline-block px-4 py-2 rounded-xl border border-[#141110]/20 text-xs font-bold">Seller Desk</a>
+        <a href="weserve.html" target="_top" class="btn-press hidden sm:inline-block px-4 py-2 rounded-xl border border-[#141110]/20 text-xs font-bold">Seller Desk</a>
       </div>
     </div>
   </header>
@@ -88,12 +93,12 @@
   <main class="max-w-7xl mx-auto px-4 sm:px-6 py-8 w-full flex-1 space-y-6">
     <div class="p-4 sm:p-5 rounded-2xl bg-[#141110] text-[#FAF8F5] border-2 border-[#800020] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
       <div>
-        <span class="text-[10px] uppercase tracking-[0.22em] text-[#C6A253] font-extrabold">Zero-Fraud Policy</span>
+        <span class="text-[10px] uppercase tracking-[0.22em] text-[#C6A253] font-extrabold">Fair Trade & Settlement Policy</span>
         <p class="text-xs sm:text-sm font-semibold mt-0.5">
-          Warning: Any fraud, chargeback, or non-payment will result in an equal number of negative reviews being posted against your listing/profile.
+          Notice: Payment default, chargeback abuse, or fraudulent submissions result in immediate account blacklisting, service reversal, and dispute forfeiture.
         </p>
       </div>
-      <span class="px-3 py-1 rounded-full bg-[#800020] text-[10px] font-bold uppercase shrink-0">1:1 Counter Rule</span>
+      <span class="px-3 py-1 rounded-full bg-[#800020] text-[10px] font-bold uppercase shrink-0">Verified P2P</span>
     </div>
 
     <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-[#800020]/10 pb-5">
@@ -159,7 +164,7 @@
             <img id="createQrImg" src="" alt="UPI QR" class="h-28 w-28 rounded-xl bg-white p-1 border border-black/15 shrink-0" />
             <div class="space-y-2 flex-1 w-full text-xs">
               <p class="text-black/75">Complete the exact UPI payment and attach your payment screenshot below before broadcasting a Prepaid order:</p>
-              <a id="createUpiBtn" href="#" class="btn-press inline-block px-4 py-2 rounded-xl bg-[#141110] text-[#C6A253] font-bold">Pay Exact Amount via UPI</a>
+              <a id="createUpiBtn" href="#" target="_blank" rel="noopener" class="btn-press inline-block px-4 py-2 rounded-xl bg-[#141110] text-[#C6A253] font-bold">Pay Exact Amount via UPI</a>
               <div>
                 <label class="block text-[11px] font-bold text-[#800020] mb-1">Attach Payment Screenshot (Required for Prepaid)</label>
                 <input type="file" id="createProofFile" accept="image/*" class="w-full text-xs file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-[#800020] file:text-white file:font-bold" />
@@ -224,7 +229,7 @@
           <div class="p-4 rounded-2xl border border-black/15 flex items-center gap-4">
             <img id="dynamicQrImg" src="" alt="QR" class="h-28 w-28 rounded-xl bg-white p-1 border" />
             <div class="space-y-2 flex-1">
-              <a id="dynamicUpiBtn" href="#" class="btn-press block text-center btn-maroon py-2.5 rounded-xl text-xs font-bold">Pay via UPI (ofbuzz@ptsbi)</a>
+              <a id="dynamicUpiBtn" href="#" target="_blank" rel="noopener" class="btn-press block text-center btn-maroon py-2.5 rounded-xl text-xs font-bold">Pay via UPI (ofbuzz@ptsbi)</a>
               <input type="file" id="payProofFile" accept="image/*" onchange="uploadOrderProof(event)" class="w-full text-xs" />
             </div>
           </div>
@@ -251,6 +256,28 @@
   </main>
 
   <script>
+    
+  const SafeStore = (() => {
+    const mem = {};
+    return {
+      get(k) {
+        try { const v = window.localStorage.getItem(k); if (v !== null) return v; } catch (e) {}
+        try { const v = window.sessionStorage.getItem(k); if (v !== null) return v; } catch (e) {}
+        return Object.prototype.hasOwnProperty.call(mem, k) ? mem[k] : null;
+      },
+      set(k, v) {
+        mem[k] = String(v);
+        try { window.localStorage.setItem(k, String(v)); } catch (e) {}
+        try { window.sessionStorage.setItem(k, String(v)); } catch (e) {}
+      },
+      remove(k) {
+        delete mem[k];
+        try { window.localStorage.removeItem(k); } catch (e) {}
+        try { window.sessionStorage.removeItem(k); } catch (e) {}
+      }
+    };
+  })();
+
     const API_URL = "https://script.google.com/macros/s/AKfycbyiZ_LpslHCrajsiGpgKs4sVqkANtYoGFN4nbtF2D1KMXypoiA7gf5hEyBJFrsvd0HS/exec";
     const ADMIN_UPI = "ofbuzz@ptsbi";
     let appSettings = { base_rate_per_review: 5, max_discount_percent: 25, admin_upi_id: ADMIN_UPI, min_review_quantity: 5 };
@@ -264,10 +291,20 @@
       if (busy) { btn.dataset.orig = btn.innerHTML; btn.disabled = true; btn.innerHTML = `<span class="spinner mr-1.5 align-middle"></span>${label}`; }
       else { btn.disabled = false; if (btn.dataset.orig) btn.innerHTML = btn.dataset.orig; }
     }
-    function showToast(msg, type = 'info') {
+    function playPing() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator(); const gain = ctx.createGain();
+        osc.type = 'sine'; osc.frequency.value = 740; gain.gain.value = 0.06;
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(); setTimeout(() => { osc.stop(); ctx.close(); }, 130);
+      } catch (e) {}
+    }
+    function showToast(msg, type = 'info', durationMs = 4000, title = '') {
       const el = document.createElement('div');
       el.className = `px-4 py-3 rounded-2xl text-xs font-bold shadow-2xl border fade-in ${type==='error'?'bg-red-950 text-white border-red-500':'bg-[#141110] text-white border-[#C6A253]'}`;
-      el.textContent = msg; toastBox.appendChild(el); setTimeout(() => el.remove(), 4000);
+      el.innerHTML = title ? `<div class="text-[10px] uppercase tracking-widest text-[#C6A253] mb-0.5">${title}</div><div>${msg}</div>` : msg;
+      toastBox.appendChild(el); setTimeout(() => el.remove(), durationMs);
     }
     async function apiCall(payload) { setLoadingBar(true); try { const r = await fetch(API_URL, { method: 'POST', body: JSON.stringify(payload) }); return await r.json(); } finally { setLoadingBar(false); } }
     function switchTab(t) {
@@ -341,15 +378,15 @@
           offeredRatePerReview: parseFloat(rateSlider.value), paymentMode: paymentMode.value, paymentProofBase64: proofB64
         });
         if (res.status === 'success') {
-          let saved = JSON.parse(localStorage.getItem('ofbuzz_buyer_orders') || '[]');
-          if (!saved.includes(res.orderId)) { saved.unshift(res.orderId); localStorage.setItem('ofbuzz_buyer_orders', JSON.stringify(saved.slice(0, 6))); }
+          let saved = JSON.parse(SafeStore.get('ofbuzz_buyer_orders') || '[]');
+          if (!saved.includes(res.orderId)) { saved.unshift(res.orderId); SafeStore.set('ofbuzz_buyer_orders', JSON.stringify(saved.slice(0, 6))); }
           lookupOrderId.value = res.orderId; e.target.reset(); qtyInput.value = 5; recalcOffer(); togglePrepaidGate();
           switchTab('track'); await loadOrderById(); showToast(`Live: ${res.orderId}`);
         } else showToast(res.message || 'Failed', 'error');
       } finally { setBtnBusy(btn, false); }
     }
     function renderSavedOrders() {
-      const saved = JSON.parse(localStorage.getItem('ofbuzz_buyer_orders') || '[]');
+      const saved = JSON.parse(SafeStore.get('ofbuzz_buyer_orders') || '[]');
       recentOrdersBar.innerHTML = saved.map(id => `<button onclick="lookupOrderId.value='${id}';loadOrderById();" class="btn-press px-3 py-1.5 rounded-lg bg-[#F3EFE8] text-xs font-bold">${id}</button>`).join('');
     }
     async function loadOrderById() {
@@ -411,7 +448,14 @@
       const d = await r.json();
       const msgs = d.messages || [];
       if (msgs.length === lastMsgCount) return;
+      const isInitial = lastMsgCount === -1;
+      const newIncoming = msgs.slice(Math.max(0, lastMsgCount)).filter(m => m.senderRole !== 'buyer');
       lastMsgCount = msgs.length;
+      if (!isInitial && newIncoming.length > 0) {
+        const latest = newIncoming[newIncoming.length - 1];
+        playPing();
+        showToast(`${latest.senderName}: ${latest.message}`, 'info', 2200, 'New Message');
+      }
       chatMessages.innerHTML = msgs.map(m => `<div class="p-3 rounded-2xl text-xs fade-in ${m.senderRole==='buyer'?'bg-[#800020] text-white ml-auto max-w-[80%]':'bg-[#F3EFE8] max-w-[80%]'}"><b>${m.senderName}:</b> ${m.message}</div>`).join('');
       chatMessages.scrollTop = chatMessages.scrollHeight;
     }
