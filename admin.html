@@ -33,7 +33,7 @@
       background-size: 100% 100%, 100% 100%, 44px 44px, 44px 44px;
     }
     .luxury-card {
-      background: rgba(255, 255, 255, 0.95);
+      background: rgba(255, 255, 255, 0.96);
       backdrop-filter: blur(16px);
       border: 1px solid rgba(128, 0, 32, 0.14);
       box-shadow: 0 24px 60px -20px rgba(20, 17, 16, 0.10);
@@ -67,6 +67,34 @@
   <div class="ambient-grid"></div>
   <div id="topProgress" class="status-bar"></div>
   <div id="toastBox" class="fixed top-5 right-5 z-50 flex flex-col gap-2.5 max-w-sm"></div>
+
+  <!-- Proof Modal -->
+  <div id="proofModal" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 hidden items-center justify-center p-4" onclick="if(event.target===this)closeProofModal()">
+    <div class="bg-white rounded-3xl max-w-xl w-full p-6 space-y-4 border border-[#C6A253]/40 fade-in">
+      <div class="flex justify-between items-center border-b border-black/10 pb-3">
+        <h3 class="serif text-2xl font-bold" id="proofModalTitle">Payment Screenshot</h3>
+        <button onclick="closeProofModal()" class="btn-press px-4 py-1.5 rounded-xl bg-[#141110] text-white text-xs font-bold">Close</button>
+      </div>
+      <div class="max-h-[70vh] overflow-auto flex justify-center bg-[#FAF8F5] rounded-2xl p-3">
+        <img id="proofModalImg" src="" alt="Proof" class="max-w-full rounded-xl" />
+      </div>
+    </div>
+  </div>
+
+  <!-- Manage Approved Seller Modal -->
+  <div id="manageModal" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 hidden items-center justify-center p-4" onclick="if(event.target===this)closeManageModal()">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 space-y-4 border border-[#C6A253]/40 fade-in">
+      <div class="flex justify-between items-center border-b border-black/10 pb-3">
+        <h3 class="serif text-2xl font-bold" id="manageModalTitle">Manage Seller</h3>
+        <button onclick="closeManageModal()" class="btn-press px-3 py-1 rounded-xl bg-[#F3EFE8] text-xs font-bold">Close</button>
+      </div>
+      <p class="text-xs text-black/70" id="manageModalSub">Membership controls</p>
+      <div class="space-y-2.5">
+        <button id="mExtendBtn" onclick="extendSeller30Days()" class="btn-press w-full py-3 rounded-xl bg-emerald-700 text-white text-xs font-bold uppercase">Extend Membership (+30 Days)</button>
+        <button id="mSuspendBtn" onclick="suspendSeller()" class="btn-press w-full py-3 rounded-xl bg-[#800020] text-white text-xs font-bold uppercase">Suspend / Deactivate Seller</button>
+      </div>
+    </div>
+  </div>
 
   <header class="sticky top-0 z-30 bg-[#141110]/95 backdrop-blur-md text-[#FAF8F5] border-b border-[#C6A253]/30">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 h-20 flex items-center justify-between gap-3">
@@ -112,14 +140,14 @@
 
     <div id="aview-providers" class="luxury-card rounded-3xl overflow-x-auto">
       <table class="w-full text-left text-xs">
-        <thead class="bg-[#141110] text-white uppercase"><tr><th class="p-4">Provider</th><th class="p-4">UPI</th><th class="p-4">UTR</th><th class="p-4">Status</th><th class="p-4">Controls</th></tr></thead>
+        <thead class="bg-[#141110] text-white uppercase"><tr><th class="p-4">Provider</th><th class="p-4">UPI</th><th class="p-4">UTR / Proof</th><th class="p-4">Status</th><th class="p-4">Expiry</th><th class="p-4">Controls</th></tr></thead>
         <tbody id="adminProvidersBody" class="divide-y divide-black/10"></tbody>
       </table>
     </div>
 
     <div id="aview-orders" class="hidden luxury-card rounded-3xl overflow-x-auto">
       <table class="w-full text-left text-xs">
-        <thead class="bg-[#141110] text-white uppercase"><tr><th class="p-4">Order</th><th class="p-4">Buyer & Phone</th><th class="p-4">Billing</th><th class="p-4">Total</th><th class="p-4">Payment</th><th class="p-4">Action</th></tr></thead>
+        <thead class="bg-[#141110] text-white uppercase"><tr><th class="p-4">Order</th><th class="p-4">Buyer & Phone</th><th class="p-4">Billing</th><th class="p-4">Total</th><th class="p-4">Payment & Proof</th><th class="p-4">Action</th></tr></thead>
         <tbody id="adminOrdersBody" class="divide-y divide-black/10"></tbody>
       </table>
     </div>
@@ -144,6 +172,7 @@
     const API_URL = "https://script.google.com/macros/s/AKfycbyiZ_LpslHCrajsiGpgKs4sVqkANtYoGFN4nbtF2D1KMXypoiA7gf5hEyBJFrsvd0HS/exec";
     let adminPass = sessionStorage.getItem('ofbuzz_admin_pass') || '';
     let bootData = null;
+    let managedProviderId = null;
 
     function setLoadingBar(active) { const b = document.getElementById('topProgress'); b.style.opacity = active ? '1' : '0'; b.style.width = active ? '75%' : '0%'; }
     function setBtnBusy(btn, busy, label) {
@@ -182,6 +211,41 @@
       document.getElementById('aview-' + tab).classList.remove('hidden');
       document.getElementById('atab-' + tab).classList.add('bg-[#800020]', 'text-white');
     }
+
+    function openManageModal(providerId, name, expiry) {
+      managedProviderId = providerId;
+      manageModalTitle.textContent = `Manage: ${name}`;
+      manageModalSub.textContent = `ID: ${providerId} | Valid till: ${expiry ? new Date(expiry).toDateString() : 'Active'}`;
+      manageModal.classList.remove('hidden');
+      manageModal.classList.add('flex');
+    }
+    function closeManageModal() {
+      manageModal.classList.add('hidden');
+      manageModal.classList.remove('flex');
+    }
+    async function extendSeller30Days() {
+      if (!managedProviderId) return;
+      const btn = document.getElementById('mExtendBtn');
+      setBtnBusy(btn, true, 'Extending');
+      try {
+        const r = await apiCall({ action: 'updateProviderStatus', adminPassword: adminPass, providerId: managedProviderId, newStatus: 'ACTIVE', days: 30 });
+        showToast(r.message);
+        closeManageModal();
+        await loadAdminBootstrap(false);
+      } finally { setBtnBusy(btn, false); }
+    }
+    async function suspendSeller() {
+      if (!managedProviderId) return;
+      const btn = document.getElementById('mSuspendBtn');
+      setBtnBusy(btn, true, 'Suspending');
+      try {
+        const r = await apiCall({ action: 'updateProviderStatus', adminPassword: adminPass, providerId: managedProviderId, newStatus: 'SUSPENDED' });
+        showToast(r.message);
+        closeManageModal();
+        await loadAdminBootstrap(false);
+      } finally { setBtnBusy(btn, false); }
+    }
+
     function renderAllAdmin() {
       const orders = bootData.orders || [], providers = bootData.providers || [], payouts = bootData.payouts || [], tickets = bootData.tickets || [];
       kpiOrders.textContent = orders.length;
@@ -189,17 +253,69 @@
       kpiPending.textContent = providers.filter(p => String(p.status).includes('PENDING')).length;
       kpiTickets.textContent = tickets.filter(t => t.status === 'OPEN').length;
 
-      adminProvidersBody.innerHTML = providers.map(p => `<tr><td class="p-4 font-bold">${p.name} (${p.providerId})</td><td class="p-4">${p.upiId}</td><td class="p-4">${p.txnRef || '-'}</td><td class="p-4 font-bold">${p.status}</td><td class="p-4 flex gap-2"><button onclick="setProviderStatus('${p.providerId}','ACTIVE',this)" class="btn-press px-3 py-1.5 rounded-xl bg-emerald-700 text-white font-bold">Approve</button><button onclick="setProviderStatus('${p.providerId}','REJECTED',this)" class="btn-press px-3 py-1.5 rounded-xl bg-[#800020] text-white font-bold">Reject</button></td></tr>`).join('');
-      adminOrdersBody.innerHTML = orders.map(o => `<tr><td class="p-4 font-bold">${o.orderId}</td><td class="p-4">${o.customerName} / <span class="text-[#800020] font-bold">${o.customerPhone}</span></td><td class="p-4 font-bold">${o.billingType || 'PREPAID'}</td><td class="p-4 font-bold">INR ${o.totalAmount}</td><td class="p-4">${o.paymentStatus}</td><td class="p-4">${o.paymentStatus!=='PAID'?`<button onclick="verifyOrderPay('${o.orderId}',this)" class="btn-press px-3 py-1.5 rounded-xl bg-emerald-700 text-white font-bold">Mark PAID</button>`:'PAID'}</td></tr>`).join('');
+      adminProvidersBody.innerHTML = providers.map(p => {
+        const isActive = p.status === 'ACTIVE';
+        const controlsHtml = isActive
+          ? `<button onclick="openManageModal('${p.providerId}','${p.name.replace(/'/g, '')}','${p.planExpiry || ''}')" class="btn-press px-4 py-1.5 rounded-xl bg-[#141110] text-[#C6A253] font-bold">Manage</button>`
+          : `<div class="flex gap-2">
+               <button onclick="setProviderStatus('${p.providerId}','ACTIVE',this)" class="btn-press px-3 py-1.5 rounded-xl bg-emerald-700 text-white font-bold">Approve</button>
+               <button onclick="setProviderStatus('${p.providerId}','REJECTED',this)" class="btn-press px-3 py-1.5 rounded-xl bg-[#800020] text-white font-bold">Reject</button>
+             </div>`;
+        return `<tr>
+          <td class="p-4 font-bold">${p.name}<br/><span class="text-[10px] text-black/55">${p.providerId}</span></td>
+          <td class="p-4">${p.upiId}</td>
+          <td class="p-4">${p.txnRef || '-'}${p.hasProof ? `<br/><button onclick="inspectProviderProof('${p.providerId}',this)" class="text-[#800020] underline font-bold">View Proof</button>` : ''}</td>
+          <td class="p-4"><span class="px-2.5 py-1 rounded-full font-bold text-[10px] ${isActive ? 'bg-emerald-100 text-emerald-900' : 'bg-amber-100 text-amber-900'}">${p.status}</span></td>
+          <td class="p-4 text-[11px]">${p.planExpiry ? new Date(p.planExpiry).toDateString() : '-'}</td>
+          <td class="p-4">${controlsHtml}</td>
+        </tr>`;
+      }).join('');
+
+      adminOrdersBody.innerHTML = orders.map(o => `<tr>
+        <td class="p-4 font-bold">${o.orderId}</td>
+        <td class="p-4">${o.customerName} / <span class="text-[#800020] font-bold">${o.customerPhone}</span></td>
+        <td class="p-4 font-bold">${o.billingType || 'PREPAID'}</td>
+        <td class="p-4 font-bold">INR ${o.totalAmount} (${o.quantity} rev)</td>
+        <td class="p-4">${o.paymentStatus}${o.hasPaymentProof ? `<br/><button onclick="inspectOrderProof('${o.orderId}',this)" class="text-[#800020] underline font-bold">View Proof</button>` : ''}</td>
+        <td class="p-4">${o.paymentStatus!=='PAID'?`<button onclick="verifyOrderPay('${o.orderId}',this)" class="btn-press px-3 py-1.5 rounded-xl bg-emerald-700 text-white font-bold">Mark PAID</button>`:'PAID'}</td>
+      </tr>`).join('');
+
       adminPayoutsBody.innerHTML = payouts.map(pay => `<tr><td class="p-4 font-bold">${pay.payoutId}</td><td class="p-4">${pay.weekRange}</td><td class="p-4">${pay.providerName}</td><td class="p-4 font-bold">INR ${pay.totalPayable}</td><td class="p-4">${pay.status}</td></tr>`).join('');
       aviewTickets = document.getElementById('aview-tickets');
       aviewTickets.innerHTML = tickets.map(t => `<div class="luxury-card rounded-3xl p-5 space-y-2"><div class="font-bold text-sm">${t.ticketId} - ${t.subject}</div><p class="text-xs">${t.description}</p><div class="flex gap-2"><input id="treply_${t.ticketId}" value="${t.adminReply||''}" class="flex-1 px-3 py-2 rounded-xl bg-[#FAF8F5] border text-xs" /><button onclick="sendTicketReply('${t.ticketId}',this)" class="btn-press btn-maroon px-4 py-2 rounded-xl text-xs font-bold">Reply</button></div></div>`).join('');
     }
+
+    async function inspectProviderProof(providerId, btn) {
+      setBtnBusy(btn, true, 'Loading');
+      try {
+        const r = await fetch(`${API_URL}?action=getProviders&providerId=${encodeURIComponent(providerId)}&includeProof=true`);
+        const d = await r.json();
+        if (d.status==='success' && d.providers[0] && d.providers[0].screenshotBase64) {
+          proofModalTitle.textContent = `Provider Proof: ${providerId}`;
+          proofModalImg.src = d.providers[0].screenshotBase64;
+          proofModal.classList.remove('hidden'); proofModal.classList.add('flex');
+        }
+      } finally { setBtnBusy(btn, false); }
+    }
+    async function inspectOrderProof(orderId, btn) {
+      setBtnBusy(btn, true, 'Loading');
+      try {
+        const r = await fetch(`${API_URL}?action=getOrders&role=admin&includeProof=true&adminPassword=${encodeURIComponent(adminPass)}`);
+        const d = await r.json();
+        const ord = (d.orders || []).find(x => x.orderId === orderId);
+        if (ord && ord.paymentProofBase64) {
+          proofModalTitle.textContent = `Order Proof: ${orderId}`;
+          proofModalImg.src = ord.paymentProofBase64;
+          proofModal.classList.remove('hidden'); proofModal.classList.add('flex');
+        }
+      } finally { setBtnBusy(btn, false); }
+    }
+    function closeProofModal() { proofModal.classList.add('hidden'); proofModal.classList.remove('flex'); }
     async function setProviderStatus(providerId, newStatus, btn) { setBtnBusy(btn, true, 'Saving'); try { const r = await apiCall({ action: 'updateProviderStatus', adminPassword: adminPass, providerId, newStatus }); showToast(r.message); await loadAdminBootstrap(false); } finally { setBtnBusy(btn, false); } }
     async function verifyOrderPay(orderId, btn) { setBtnBusy(btn, true, 'Saving'); try { const r = await apiCall({ action: 'adminVerifyPayment', adminPassword: adminPass, orderId, paymentStatus: 'PAID' }); showToast(r.message); await loadAdminBootstrap(false); } finally { setBtnBusy(btn, false); } }
     async function runWeeklyPayout(btn) { setBtnBusy(btn, true, 'Generating'); try { const r = await apiCall({ action: 'generateWeeklyPayouts', adminPassword: adminPass, weekRange: weekLabelInput.value.trim() }); showToast(r.message); await loadAdminBootstrap(false); } finally { setBtnBusy(btn, false); } }
     async function sendTicketReply(ticketId, btn) { setBtnBusy(btn, true, 'Sending'); try { const r = await apiCall({ action: 'replyTicket', adminPassword: adminPass, ticketId, adminReply: document.getElementById('treply_'+ticketId).value.trim(), status: 'RESOLVED' }); showToast(r.message); await loadAdminBootstrap(false); } finally { setBtnBusy(btn, false); } }
-    async function runChatCleanup(btn) { setBtnBusy(btn, true, 'Purging'); try { const r = await apiCall({ action: 'cleanupCompletedChats' }); showToast(`Purged ${r.deleted} expired messages`); } finally { setBtnBusy(btn, false); } }
+    async function runChatCleanup(btn) { setBtnBusy(btn, true, 'Purging'); try { const r = await apiCall({ action: 'cleanupCompletedChats' }); showToast(`Purged ${r.deleted} disappearing messages`); } finally { setBtnBusy(btn, false); } }
     if (adminPass) loadAdminBootstrap(false);
   </script>
 </body>
