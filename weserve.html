@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WeServe | Ofbuzz Service Provider Terminal</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --cream: #FAF8F5;
+      --ivory: #F3EFE8;
+      --maroon: #800020;
+      --maroon-dark: #5A0016;
+      --obsidian: #181413;
+      --gold: #C6A253;
+    }
+    body {
+      background-color: var(--cream);
+      color: var(--obsidian);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+    .serif-heading { font-family: 'Cormorant Garamond', serif; }
+    .glass-card {
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(128, 0, 32, 0.14);
+      box-shadow: 0 20px 45px -15px rgba(24, 20, 19, 0.08);
+    }
+    .btn-maroon {
+      background: linear-gradient(135deg, var(--maroon), var(--maroon-dark));
+      color: #FAF8F5;
+      transition: all 0.3s ease;
+    }
+    .btn-maroon:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 10px 24px -6px rgba(128, 0, 32, 0.45);
+    }
+    .fade-up {
+      animation: fadeUp 0.55s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-[#FAF8F5]">
+
+  <div id="toastBox" class="fixed top-5 right-5 z-50 flex flex-col gap-2 max-w-sm"></div>
+
+  <!-- Header -->
+  <header class="sticky top-0 z-30 bg-[#181413] text-[#FAF8F5] border-b border-[#C6A253]/30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-20 flex items-center justify-between">
+      <div class="flex items-center gap-3.5">
+        <img src="https://i.pinimg.com/736x/98/0a/b3/980ab3aefe9b8da68321b1576bae328a.jpg" alt="Ofbuzz Technology" class="h-11 w-11 rounded-xl object-cover border border-[#C6A253]" />
+        <div>
+          <span class="serif-heading text-2xl font-bold tracking-tight text-[#FAF8F5] block leading-none">WESERVE</span>
+          <span class="text-[11px] uppercase tracking-[0.22em] text-[#C6A253] font-semibold">Ofbuzz Provider Desk</span>
+        </div>
+      </div>
+
+      <div id="headerUserControls" class="hidden flex items-center gap-4">
+        <div class="text-right hidden sm:block">
+          <span id="hdrProviderName" class="text-xs font-bold block text-[#FAF8F5]">Provider</span>
+          <span id="hdrPlanBadge" class="text-[10px] uppercase tracking-wider text-[#C6A253]">STATUS</span>
+        </div>
+        <button onclick="logoutProvider()" class="px-4 py-2 rounded-full border border-white/20 text-xs font-semibold hover:bg-white/10 transition">
+          Logout
+        </button>
+      </div>
+      <a id="headerBuyerLink" href="index.html" class="text-xs font-semibold uppercase tracking-wider px-4 py-2 rounded-full border border-[#C6A253]/50 text-[#C6A253] hover:bg-[#C6A253] hover:text-[#181413] transition">
+        Buyer Portal
+      </a>
+    </div>
+  </header>
+
+  <!-- AUTH VIEW (LOGIN & 99 INR MEMBERSHIP REGISTRATION) -->
+  <main id="authSection" class="max-w-6xl mx-auto px-4 sm:px-6 py-12 w-full flex-1">
+    <div class="grid lg:grid-cols-12 gap-8 items-start">
+      
+      <!-- Left: Login Box -->
+      <div class="lg:col-span-5 glass-card rounded-3xl p-7 fade-up">
+        <span class="text-[11px] uppercase tracking-widest text-[#800020] font-bold">Existing Member</span>
+        <h2 class="serif-heading text-3xl font-bold mt-1">Provider Sign In</h2>
+        <p class="text-xs text-[#181413]/65 mt-1 mb-6">Access live P2P review radar, active claims, chat rooms, and weekly payouts.</p>
+
+        <form onsubmit="handleLogin(event)" class="space-y-4">
+          <div>
+            <label class="block text-xs font-semibold uppercase mb-1">Registered Email or Phone</label>
+            <input type="text" id="loginId" required class="w-full px-4 py-3 rounded-xl bg-[#FAF8F5] border border-[#181413]/15 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold uppercase mb-1">Password</label>
+            <input type="password" id="loginPass" required class="w-full px-4 py-3 rounded-xl bg-[#FAF8F5] border border-[#181413]/15 text-sm" />
+          </div>
+          <button type="submit" id="loginBtn" class="w-full btn-maroon py-3.5 rounded-xl text-xs font-semibold uppercase tracking-widest">
+            Enter Provider Terminal
+          </button>
+        </form>
+
+        <div class="mt-6 pt-5 border-t border-[#181413]/10 text-xs text-[#181413]/70">
+          Need help with approval or refund? Mail <a href="mailto:hello@ofbuzztechnology.in" class="text-[#800020] font-semibold underline">hello@ofbuzztechnology.in</a>.
+        </div>
+      </div>
+
+      <!-- Right: New Seller Membership Registration (INR 99 / Month + Base64 Screenshot) -->
+      <div class="lg:col-span-7 glass-card rounded-3xl p-7 fade-up">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <span class="text-[11px] uppercase tracking-widest text-[#800020] font-bold">Seller Onboarding</span>
+            <h2 class="serif-heading text-3xl font-bold mt-0.5">Activate Provider Membership</h2>
+          </div>
+          <div class="px-4 py-2 rounded-2xl bg-[#181413] text-[#C6A253] text-right">
+            <span class="text-[10px] uppercase block text-white/70">Monthly Subscription</span>
+            <span id="regFeeDisplay" class="text-lg font-bold">INR 99 / Month</span>
+          </div>
+        </div>
+
+        <!-- UPI Payment Step -->
+        <div class="p-4 rounded-2xl bg-[#F3EFE8] border border-[#C6A253]/40 flex flex-col sm:flex-row items-center gap-4 mb-6">
+          <img id="regQrImg" src="" alt="Membership UPI QR" class="h-28 w-28 rounded-xl bg-white p-1 border border-[#181413]/15 shrink-0" />
+          <div class="text-xs space-y-1.5">
+            <span class="font-bold text-sm text-[#181413] block">Step 1: Pay Membership Fee via UPI</span>
+            <p class="text-[#181413]/75">Pay <strong>INR 99</strong> to UPI ID: <strong class="text-[#800020]">ofbuzz@ptsbi</strong></p>
+            <p class="text-[#181413]/70">Upload your payment screenshot below. Admin verifies within <strong>24 - 72 hours</strong> (or full refund issued if rejected).</p>
+            <a id="regUpiLink" href="#" class="inline-block mt-1 px-3.5 py-1.5 rounded-lg bg-[#800020] text-white font-semibold">Open UPI App</a>
+          </div>
+        </div>
+
+        <form onsubmit="handleRegister(event)" class="space-y-4">
+          <div class="grid sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-semibold uppercase mb-1">Full Name / Agency Name</label>
+              <input type="text" id="regName" required class="w-full px-4 py-2.5 rounded-xl bg-[#FAF8F5] border border-[#181413]/15 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold uppercase mb-1">Email Address</label>
+              <input type="email" id="regEmail" required class="w-full px-4 py-2.5 rounded-xl bg-[#FAF8F5] border border-[#181413]/15 text-sm" />
+            </div>
+          </div>
+
+          <div class="grid sm:grid-cols-3 gap-4">
+            <div>
+              <label class="block text-xs font-semibold uppercase mb-1">Phone Number</label>
+              <input type="tel" id="regPhone" required class="w-full px-4 py-2.5 rounded-xl bg-[#FAF8F5] border border-[#181413]/15 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold uppercase mb-1">Your Payout UPI ID</label>
+              <input type="text" id="regUpi" required placeholder="yourname@okaxis" class="w-full px-4 py-2.5 rounded-xl bg-[#FAF8F5] border border-[#181413]/15 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold uppercase mb-1">Create Password</label>
+              <input type="password" id="regPass" required class="w-full px-4 py-2.5 rounded-xl bg-[#FAF8F5] border border-[#181413]/15 text-sm" />
+            </div>
+          </div>
+
+          <div class="grid sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-semibold uppercase mb-1">UPI Transaction / UTR Ref</label>
+              <input type="text" id="regTxn" required placeholder="12-digit UTR number" class="w-full px-4 py-2.5 rounded-xl bg-[#FAF8F5] border border-[#181413]/15 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold uppercase mb-1">Payment Screenshot (Required)</label>
+              <input type="file" id="regProofFile" accept="image/*" required class="w-full text-xs file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-[#800020] file:text-white file:font-semibold" />
+            </div>
+          </div>
+
+          <button type="submit" id="regBtn" class="w-full btn-maroon py-3.5 rounded-xl text-xs font-semibold uppercase tracking-widest">
+            Submit Membership Application
+          </button>
+        </form>
+      </div>
+    </div>
+  </main>
+
+  <!-- PROVIDER DASHBOARD VIEW -->
+  <main id="dashboardSection" class="hidden max-w-7xl mx-auto px-4 sm:px-6 py-8 w-full flex-1 space-y-6">
+    
+    <!-- Account Status Banner (Shown if PENDING_APPROVAL / EXPIRED / REJECTED) -->
+    <div id="statusAlertBanner" class="hidden p-6 rounded-3xl bg-[#181413] text-[#FAF8F5] border border-[#C6A253] flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+      <div>
+        <span class="text-[11px] uppercase tracking-widest text-[#C6A253] font-bold" id="bannerStatusTag">PENDING APPROVAL</span>
+        <h3 class="serif-heading text-2xl font-bold mt-1" id="bannerHeadline">Your Membership Verification is Under Review</h3>
+        <p class="text-xs text-white/75 mt-1" id="bannerSubtext">
+          Verification takes 24 - 72 hours. If not approved, a full refund is processed to your registered UPI ID. Live order claiming unlocks immediately upon approval.
+        </p>
+      </div>
+      <div id="renewalFormBox" class="hidden flex flex-wrap gap-2 items-center bg-white/10 p-3 rounded-2xl">
+        <input type="text" id="renewTxn" placeholder="New UTR Ref" class="px-3 py-2 rounded-lg text-xs text-black" />
+        <input type="file" id="renewFile" accept="image/*" class="text-xs text-white max-w-[180px]" />
+        <button onclick="submitRenewal()" class="btn-maroon px-4 py-2 rounded-lg text-xs font-bold">Renew Plan</button>
+      </div>
+    </div>
+
+    <!-- Top KPI Strip & Sub-Nav -->
+    <div class="flex flex-wrap items-center justify-between gap-4 border-b border-[#800020]/15 pb-4">
+      <div class="flex gap-2">
+        <button onclick="switchProviderTab('radar')" id="ptab-radar" class="px-5 py-2.5 rounded-full text-xs font-semibold uppercase tracking-wider bg-[#800020] text-white">Live Order Radar</button>
+        <button onclick="switchProviderTab('myorders')" id="ptab-myorders" class="px-5 py-2.5 rounded-full text-xs font-semibold uppercase tracking-wider bg-[#F3EFE8] text-[#181413]">My Locked Orders</button>
+        <button onclick="switchProviderTab('payouts')" id="ptab-payouts" class="px-5 py-2.5 rounded-full text-xs font-semibold uppercase tracking-wider bg-[#F3EFE8] text-[#181413]">Weekly Payouts</button>
+        <button onclick="switchProviderTab('tickets')" id="ptab-tickets" class="px-5 py-2.5 rounded-full text-xs font-semibold uppercase tracking-wider bg-[#F3EFE8] text-[#181413]">Support Ticket</button>
+      </div>
+      <button onclick="refreshProviderData()" class="text-xs font-semibold text-[#800020] hover:underline">Sync Live Feed</button>
+    </div>
+
+    <!-- SUB-TAB 1: LIVE ORDER RADAR (RAPIDO STYLE) -->
+    <div id="pview-radar" class="space-y-4 fade-up">
+      <div class="flex items-center justify-between">
+        <h3 class="serif-heading text-2xl font-bold">Live Broadcast Feed (First-To-Lock)</h3>
+        <span class="text-xs text-[#181413]/65">Buyer phone numbers are hidden per platform privacy rules.</span>
+      </div>
+      <div id="radarOrdersGrid" class="grid md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+    </div>
+
+    <!-- SUB-TAB 2: MY LOCKED ORDERS & CHAT -->
+    <div id="pview-myorders" class="hidden grid lg:grid-cols-12 gap-6 fade-up">
+      <div class="lg:col-span-6 space-y-4" id="myClaimedList"></div>
+
+      <div class="lg:col-span-6 glass-card rounded-3xl p-6 flex flex-col h-[560px]">
+        <div class="border-b border-[#181413]/10 pb-3 flex justify-between items-center">
+          <div>
+            <h4 class="serif-heading text-xl font-bold" id="sellerChatHeader">Select an Order to Chat</h4>
+            <p class="text-[11px] text-[#181413]/60">Coordinate delivery & direct payment settlement with Buyer</p>
+          </div>
+          <button onclick="fetchSellerChat()" class="text-xs font-semibold text-[#800020]">Refresh</button>
+        </div>
+        <div id="sellerChatBox" class="flex-1 overflow-y-auto py-4 space-y-3"></div>
+        <form onsubmit="sendSellerChat(event)" class="pt-3 border-t border-[#181413]/10 flex gap-2">
+          <input type="text" id="sellerChatInput" required placeholder="Message buyer or share payment link..." class="flex-1 px-4 py-3 rounded-xl bg-[#FAF8F5] border border-[#181413]/15 text-sm" />
+          <button type="submit" class="btn-maroon px-5 py-3 rounded-xl text-xs font-semibold uppercase">Send</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- SUB-TAB 3: WEEKLY PAYOUTS -->
+    <div id="pview-payouts" class="hidden glass-card rounded-3xl p-6 fade-up">
+      <h3 class="serif-heading text-2xl font-bold mb-4">Weekly Settlement Statements</h3>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-xs">
+          <thead class="bg-[#F3EFE8] uppercase text-[#181413]/70">
+            <tr>
+              <th class="p-3">Payout ID</th>
+              <th class="p-3">Week Range</th>
+              <th class="p-3">Orders</th>
+              <th class="p-3">Amount (INR)</th>
+              <th class="p-3">UPI ID</th>
+              <th class="p-3">Status</th>
+              <th class="p-3">Txn Ref</th>
+            </tr>
+          </thead>
+          <tbody id="payoutsTableBody" class="divide-y divide-[#181413]/10"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- SUB-TAB 4: SUPPORT TICKETS -->
+    <div id="pview-tickets" class="hidden max-w-xl glass-card rounded-3xl p-6 fade-up">
+      <h3 class="serif-heading text-2xl font-bold mb-1">Provider Helpdesk</h3>
+      <p class="text-xs text-[#181413]/65 mb-4">Tickets route directly to <strong>hello@ofbuzztechnology.in</strong>.</p>
+      <form onsubmit="submitProviderTicket(event)" class="space-y-4">
+        <input type="text" id="ptktSubject" required placeholder="Subject (e.g. Payout query / Order dispute)" class="w-full px-4 py-3 rounded-xl bg-[#FAF8F5] border border-[#181413]/15 text-sm" />
+        <textarea id="ptktDesc" rows="4" required placeholder="Describe your issue..." class="w-full px-4 py-3 rounded-xl bg-[#FAF8F5] border border-[#181413]/15 text-sm"></textarea>
+        <button type="submit" class="btn-maroon px-6 py-3 rounded-xl text-xs font-semibold uppercase tracking-wider">Raise Ticket</button>
+      </form>
+    </div>
+
+  </main>
+
+  <script>
+    const API_URL = "https://script.google.com/macros/s/AKfycbyiZ_LpslHCrajsiGpgKs4sVqkANtYoGFN4nbtF2D1KMXypoiA7gf5hEyBJFrsvd0HS/exec";
+    const ADMIN_UPI = "ofbuzz@ptsbi";
+    let provider = JSON.parse(localStorage.getItem('ofbuzz_provider') || 'null');
+    let settings = { monthly_membership_fee: 99, admin_upi_id: ADMIN_UPI };
+    let allProviderOrders = [];
+    let selectedChatOrderId = null;
+    let radarInterval = null;
+
+    function showToast(msg, type = 'info') {
+      const box = document.getElementById('toastBox');
+      const el = document.createElement('div');
+      el.className = `px-4 py-3 rounded-xl text-xs font-semibold shadow-xl border fade-up ${
+        type === 'error' ? 'bg-red-950 text-white border-red-700' : 'bg-[#181413] text-[#FAF8F5] border-[#C6A253]'
+      }`;
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(() => el.remove(), 4200);
+    }
+
+    async function apiCall(payload) {
+      const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify(payload) });
+      return await res.json();
+    }
+
+    function compressImageToBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = e => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            const scale = Math.min(1, 720 / img.width);
+            canvas.width = img.width * scale;
+            canvas.height = img.height * scale;
+            canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL('image/jpeg', 0.65));
+          };
+          img.src = e.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function init() {
+      try {
+        const res = await fetch(`${API_URL}?action=getSettings`);
+        const data = await res.json();
+        if (data.status === 'success') settings = data.settings;
+      } catch (e) {}
+
+      const fee = settings.monthly_membership_fee || 99;
+      const upi = settings.admin_upi_id || ADMIN_UPI;
+      const upiUri = `upi://pay?pa=${encodeURIComponent(upi)}&pn=${encodeURIComponent('Ofbuzz Technology')}&am=${fee}&cu=INR&tn=${encodeURIComponent('WeServe Membership')}`;
+      document.getElementById('regFeeDisplay').textContent = `INR ${fee} / Month`;
+      document.getElementById('regUpiLink').href = upiUri;
+      document.getElementById('regQrImg').src = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(upiUri)}`;
+
+      if (provider) {
+        enterDashboard();
+      }
+    }
+
+    async function handleRegister(e) {
+      e.preventDefault();
+      const file = document.getElementById('regProofFile').files[0];
+      if (!file) return showToast('Please upload payment screenshot', 'error');
+
+      const btn = document.getElementById('regBtn');
+      btn.disabled = true;
+      btn.textContent = 'Uploading Proof & Submitting...';
+
+      try {
+        const b64 = await compressImageToBase64(file);
+        const res = await apiCall({
+          action: 'registerProvider',
+          name: document.getElementById('regName').value.trim(),
+          email: document.getElementById('regEmail').value.trim(),
+          phone: document.getElementById('regPhone').value.trim(),
+          upiId: document.getElementById('regUpi').value.trim(),
+          password: document.getElementById('regPass').value,
+          txnRef: document.getElementById('regTxn').value.trim(),
+          screenshotBase64: b64
+        });
+        if (res.status === 'success') {
+          showToast(res.message);
+          e.target.reset();
+        } else {
+          showToast(res.message, 'error');
+        }
+      } catch (err) {
+        showToast('Registration failed', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Submit Membership Application';
+      }
+    }
+
+    async function handleLogin(e) {
+      e.preventDefault();
+      const btn = document.getElementById('loginBtn');
+      btn.disabled = true;
+      btn.textContent = 'Authenticating...';
+      try {
+        const res = await apiCall({
+          action: 'loginProvider',
+          identifier: document.getElementById('loginId').value.trim(),
+          password: document.getElementById('loginPass').value
+        });
+        if (res.status === 'success') {
+          provider = res.provider;
+          localStorage.setItem('ofbuzz_provider', JSON.stringify(provider));
+          enterDashboard();
+        } else {
+          showToast(res.message, 'error');
+        }
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Enter Provider Terminal';
+      }
+    }
+
+    function logoutProvider() {
+      localStorage.removeItem('ofbuzz_provider');
+      provider = null;
+      if (radarInterval) clearInterval(radarInterval);
+      location.reload();
+    }
+
+    function enterDashboard() {
+      document.getElementById('authSection').classList.add('hidden');
+      document.getElementById('headerBuyerLink').classList.add('hidden');
+      document.getElementById('dashboardSection').classList.remove('hidden');
+      document.getElementById('headerUserControls').classList.remove('hidden');
+      document.getElementById('headerUserControls').classList.add('flex');
+
+      document.getElementById('hdrProviderName').textContent = `${provider.name} (${provider.providerId})`;
+      document.getElementById('hdrPlanBadge').textContent = provider.accountStatus;
+
+      const banner = document.getElementById('statusAlertBanner');
+      if (provider.accountStatus !== 'ACTIVE') {
+        banner.classList.remove('hidden');
+        document.getElementById('bannerStatusTag').textContent = provider.accountStatus;
+        if (provider.accountStatus === 'EXPIRED' || provider.accountStatus === 'REJECTED') {
+          document.getElementById('bannerHeadline').textContent = 'Membership Inactive or Expired';
+          document.getElementById('renewalFormBox').classList.remove('hidden');
+        }
+      } else {
+        banner.classList.add('hidden');
+      }
+
+      refreshProviderData();
+      if (radarInterval) clearInterval(radarInterval);
+      radarInterval = setInterval(refreshProviderData, 8000);
+    }
+
+    async function refreshProviderData() {
+      if (!provider) return;
+      const res = await fetch(`${API_URL}?action=getBootstrapProvider&providerId=${encodeURIComponent(provider.providerId)}`);
+      const data = await res.json();
+      if (data.status === 'success') {
+        allProviderOrders = data.orders || [];
+        renderRadarOrders();
+        renderMyClaimedOrders();
+        renderPayouts(data.payouts || []);
+        if (selectedChatOrderId) fetchSellerChat();
+      }
+    }
+
+    function switchProviderTab(tab) {
+      ['radar', 'myorders', 'payouts', 'tickets'].forEach(t => {
+        document.getElementById('pview-' + t).classList.add('hidden');
+        const btn = document.getElementById('ptab-' + t);
+        btn.classList.remove('bg-[#800020]', 'text-white');
+        btn.classList.add('bg-[#F3EFE8]', 'text-[#181413]');
+      });
+      document.getElementById('pview-' + tab).classList.remove('hidden');
+      const active = document.getElementById('ptab-' + tab);
+      active.classList.add('bg-[#800020]', 'text-white');
+      active.classList.remove('bg-[#F3EFE8]', 'text-[#181413]');
+    }
+
+    function renderRadarOrders() {
+      const openOrders = allProviderOrders.filter(o => o.orderStatus === 'OPEN');
+      const grid = document.getElementById('radarOrdersGrid');
+      if (openOrders.length === 0) {
+        grid.innerHTML = `<div class="col-span-full glass-card rounded-3xl p-10 text-center text-xs text-[#181413]/60">No open inquiries on radar right now. Auto-scanning every 8 seconds...</div>`;
+        return;
+      }
+      grid.innerHTML = openOrders.map(o => `
+        <div class="glass-card rounded-3xl p-5 flex flex-col justify-between border-l-4 border-l-[#800020]">
+          <div>
+            <div class="flex justify-between items-center mb-2">
+              <span class="text-[11px] font-bold uppercase px-2.5 py-0.5 rounded bg-[#800020]/10 text-[#800020]">${o.platform}</span>
+              <span class="text-xs font-bold text-[#181413]">${o.orderId}</span>
+            </div>
+            <p class="text-xs text-[#181413]/70 truncate mb-3">${o.targetUrl}</p>
+            <div class="grid grid-cols-2 gap-2 bg-[#F3EFE8] p-3 rounded-xl text-xs">
+              <div>
+                <span class="text-[10px] text-[#181413]/60 block">Quantity</span>
+                <span class="font-bold text-sm">${o.quantity} Reviews</span>
+              </div>
+              <div>
+                <span class="text-[10px] text-[#181413]/60 block">Rate / Review</span>
+                <span class="font-bold text-sm text-[#800020]">INR ${o.offeredRatePerReview}</span>
+              </div>
+            </div>
+          </div>
+          <div class="mt-4 pt-3 border-t border-[#181413]/10 flex items-center justify-between">
+            <div>
+              <span class="text-[10px] uppercase text-[#181413]/60 block">Order Value</span>
+              <span class="text-lg font-bold">INR ${o.totalAmount}</span>
+            </div>
+            <button onclick="acceptOrder('${o.orderId}')" class="btn-maroon px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider">
+              Accept Now
+            </button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function acceptOrder(orderId) {
+      if (provider.accountStatus !== 'ACTIVE') {
+        return showToast('Your membership must be ACTIVE to claim orders', 'error');
+      }
+      const res = await apiCall({
+        action: 'claimOrder',
+        orderId: orderId,
+        providerId: provider.providerId
+      });
+      if (res.status === 'success') {
+        showToast(res.message);
+        selectedChatOrderId = orderId;
+        await refreshProviderData();
+        switchProviderTab('myorders');
+      } else {
+        showToast(res.message, 'error');
+        refreshProviderData();
+      }
+    }
+
+    function renderMyClaimedOrders() {
+      const mine = allProviderOrders.filter(o => o.claimedByProviderId === provider.providerId);
+      const box = document.getElementById('myClaimedList');
+      if (mine.length === 0) {
+        box.innerHTML = `<div class="glass-card rounded-3xl p-8 text-center text-xs text-[#181413]/60">You have not locked any orders yet.</div>`;
+        return;
+      }
+      box.innerHTML = mine.map(o => `
+        <div class="glass-card rounded-3xl p-5 space-y-3">
+          <div class="flex justify-between items-start">
+            <div>
+              <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-[#181413] text-[#C6A253]">${o.orderStatus} | PAY: ${o.paymentStatus}</span>
+              <h4 class="font-bold text-base mt-1">${o.orderId} - ${o.platform}</h4>
+              <a href="${o.targetUrl}" target="_blank" class="text-xs text-[#800020] underline break-all">${o.targetUrl}</a>
+            </div>
+            <span class="text-base font-bold text-[#800020]">INR ${o.totalAmount}</span>
+          </div>
+          <div class="grid sm:grid-cols-2 gap-2 pt-2">
+            <input type="number" id="prog_${o.orderId}" value="${o.completedCount || 0}" max="${o.quantity}" placeholder="Completed Count" class="px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#181413]/15 text-xs" />
+            <input type="text" id="proof_${o.orderId}" value="${o.submissionProof || ''}" placeholder="Proof link / Reviewer names" class="px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#181413]/15 text-xs" />
+          </div>
+          <div class="flex flex-wrap gap-2 pt-1">
+            <button onclick="saveProgress('${o.orderId}', 'IN_PROGRESS')" class="px-3.5 py-2 rounded-xl bg-[#F3EFE8] text-xs font-semibold">Update Progress</button>
+            <button onclick="saveProgress('${o.orderId}', 'COMPLETED')" class="px-3.5 py-2 rounded-xl bg-emerald-800 text-white text-xs font-semibold">Mark Completed</button>
+            <button onclick="openChatFor('${o.orderId}')" class="btn-maroon px-4 py-2 rounded-xl text-xs font-semibold ml-auto">Open Chat</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function saveProgress(orderId, status) {
+      const count = document.getElementById('prog_' + orderId).value;
+      const proof = document.getElementById('proof_' + orderId).value;
+      const res = await apiCall({
+        action: 'updateOrderProgress',
+        orderId: orderId,
+        completedCount: count,
+        submissionProof: proof,
+        orderStatus: status
+      });
+      if (res.status === 'success') {
+        showToast('Order updated');
+        refreshProviderData();
+      }
+    }
+
+    function openChatFor(orderId) {
+      selectedChatOrderId = orderId;
+      document.getElementById('sellerChatHeader').textContent = `Order Chat: ${orderId}`;
+      fetchSellerChat();
+    }
+
+    async function fetchSellerChat() {
+      if (!selectedChatOrderId) return;
+      const res = await fetch(`${API_URL}?action=getMessages&orderId=${encodeURIComponent(selectedChatOrderId)}`);
+      const data = await res.json();
+      if (data.status === 'success') {
+        const box = document.getElementById('sellerChatBox');
+        box.innerHTML = data.messages.map(m => {
+          const isMe = m.senderRole === 'provider';
+          return `
+            <div class="flex flex-col ${isMe ? 'items-end' : 'items-start'}">
+              <span class="text-[10px] text-[#181413]/55 mb-0.5">${m.senderName} (${m.senderRole.toUpperCase()})</span>
+              <div class="max-w-[80%] px-4 py-2.5 rounded-2xl text-xs ${
+                isMe ? 'bg-[#181413] text-[#FAF8F5] rounded-br-none' : 'bg-[#F3EFE8] text-[#181413] rounded-bl-none'
+              }">${m.message}</div>
+            </div>
+          `;
+        }).join('');
+        box.scrollTop = box.scrollHeight;
+      }
+    }
+
+    async function sendSellerChat(e) {
+      e.preventDefault();
+      if (!selectedChatOrderId) return showToast('Select an order first', 'error');
+      const input = document.getElementById('sellerChatInput');
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = '';
+      await apiCall({
+        action: 'sendMessage',
+        orderId: selectedChatOrderId,
+        senderRole: 'provider',
+        senderId: provider.providerId,
+        senderName: provider.name,
+        message: text
+      });
+      fetchSellerChat();
+    }
+
+    function renderPayouts(list) {
+      const tbody = document.getElementById('payoutsTableBody');
+      if (!list.length) {
+        tbody.innerHTML = `<tr><td colspan="7" class="p-6 text-center text-[#181413]/50">No weekly payout statements generated yet.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = list.map(p => `
+        <tr>
+          <td class="p-3 font-bold">${p.payoutId}</td>
+          <td class="p-3">${p.weekRange}</td>
+          <td class="p-3">${p.ordersCount}</td>
+          <td class="p-3 font-bold text-[#800020]">INR ${p.totalPayable}</td>
+          <td class="p-3">${p.providerUpi}</td>
+          <td class="p-3"><span class="px-2 py-0.5 rounded font-bold ${p.status === 'PAID' ? 'bg-emerald-100 text-emerald-900' : 'bg-amber-100 text-amber-900'}">${p.status}</span></td>
+          <td class="p-3">${p.paidRef || '-'}</td>
+        </tr>
+      `).join('');
+    }
+
+    async function submitRenewal() {
+      const file = document.getElementById('renewFile').files[0];
+      const txn = document.getElementById('renewTxn').value.trim();
+      if (!file || !txn) return showToast('Provide UTR and screenshot', 'error');
+      const b64 = await compressImageToBase64(file);
+      const res = await apiCall({
+        action: 'renewMembership',
+        providerId: provider.providerId,
+        txnRef: txn,
+        screenshotBase64: b64
+      });
+      if (res.status === 'success') {
+        showToast(res.message);
+      }
+    }
+
+    async function submitProviderTicket(e) {
+      e.preventDefault();
+      const res = await apiCall({
+        action: 'createTicket',
+        userRole: 'Provider',
+        userId: provider.providerId,
+        userName: provider.name,
+        userEmail: provider.email,
+        subject: document.getElementById('ptktSubject').value.trim(),
+        description: document.getElementById('ptktDesc').value.trim()
+      });
+      if (res.status === 'success') {
+        showToast(res.message);
+        e.target.reset();
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>
