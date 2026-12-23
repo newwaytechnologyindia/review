@@ -33,7 +33,7 @@
       background-size: 100% 100%, 100% 100%, 44px 44px, 44px 44px;
     }
     .luxury-card {
-      background: rgba(255, 255, 255, 0.95);
+      background: rgba(255, 255, 255, 0.96);
       backdrop-filter: blur(16px);
       border: 1px solid rgba(128, 0, 32, 0.14);
       box-shadow: 0 24px 60px -20px rgba(20, 17, 16, 0.10);
@@ -109,11 +109,16 @@
 
     <div id="tab-create" class="grid lg:grid-cols-12 gap-8">
       <form onsubmit="submitOrder(event)" class="lg:col-span-7 luxury-card rounded-3xl p-7 space-y-5 fade-in">
-        <h2 class="serif text-3xl font-bold">Broadcast Inquiry</h2>
+        <div class="flex items-center justify-between">
+          <h2 class="serif text-3xl font-bold">Broadcast Inquiry</h2>
+          <span class="text-[11px] font-bold px-3 py-1 rounded-full bg-[#800020]/10 text-[#800020]">Min. 5 Reviews</span>
+        </div>
+
         <div class="grid sm:grid-cols-2 gap-4">
           <input type="text" id="custName" required placeholder="Your Name / Brand" class="w-full px-4 py-3 rounded-xl bg-[#FAF8F5] border border-black/15 text-sm" />
           <input type="tel" id="custPhone" required placeholder="Mobile (Admin Only)" class="w-full px-4 py-3 rounded-xl bg-[#FAF8F5] border border-black/15 text-sm" />
         </div>
+
         <div class="grid sm:grid-cols-3 gap-4">
           <select id="platform" class="px-4 py-3 rounded-xl bg-[#FAF8F5] border border-black/15 text-sm">
             <option>Google Business</option>
@@ -123,26 +128,48 @@
           </select>
           <input type="url" id="targetUrl" required placeholder="https://target-link..." class="sm:col-span-2 px-4 py-3 rounded-xl bg-[#FAF8F5] border border-black/15 text-sm" />
         </div>
+
         <div class="grid sm:grid-cols-2 gap-4 bg-[#F3EFE8] p-5 rounded-2xl">
           <div>
-            <label class="text-[11px] font-bold uppercase block mb-1">Quantity</label>
-            <input type="number" id="qtyInput" min="1" value="10" oninput="recalcOffer()" class="w-full px-4 py-2.5 rounded-xl bg-white border border-black/15 font-bold" />
+            <label class="text-[11px] font-bold uppercase block mb-1">Quantity (Min. 5)</label>
+            <input type="number" id="qtyInput" min="5" value="5" oninput="recalcOffer()" class="w-full px-4 py-2.5 rounded-xl bg-white border border-black/15 font-bold" />
           </div>
           <div>
             <div class="flex justify-between text-[11px] font-bold mb-1"><span id="discountBadge">Standard Rate</span><span id="currentRateLabel">INR 5.00</span></div>
             <input type="range" id="rateSlider" step="0.25" oninput="recalcOffer()" class="w-full accent-[#800020]" />
           </div>
         </div>
+
         <div class="grid sm:grid-cols-2 gap-4">
-          <select id="paymentMode" class="px-4 py-3 rounded-xl bg-[#FAF8F5] border border-black/15 text-sm font-semibold">
-            <option value="PREPAID_UPI">PREPAID - Dynamic UPI (ofbuzz@ptsbi)</option>
+          <select id="paymentMode" onchange="togglePrepaidGate()" class="px-4 py-3 rounded-xl bg-[#FAF8F5] border border-black/15 text-sm font-semibold">
+            <option value="PREPAID_UPI">PREPAID - Pay Now via UPI (ofbuzz@ptsbi)</option>
             <option value="POSTPAID_CHAT">POSTPAID - Settle via Order Chat</option>
           </select>
           <div class="flex items-center justify-between bg-[#141110] text-white px-5 py-3 rounded-xl">
-            <span class="text-[10px] uppercase tracking-widest text-[#C6A253]">Total</span>
-            <span id="totalPayableDisplay" class="text-xl font-extrabold">INR 50.00</span>
+            <span class="text-[10px] uppercase tracking-widest text-[#C6A253]">Total Payable</span>
+            <span id="totalPayableDisplay" class="text-xl font-extrabold">INR 25.00</span>
           </div>
         </div>
+
+        <!-- Mandatory Prepaid UPI Payment & Screenshot Box -->
+        <div id="prepaidGateBox" class="p-5 rounded-2xl bg-[#F3EFE8] border-2 border-[#800020]/25 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-[#800020]">Prepaid Payment Verification Required</span>
+            <span class="text-[11px] font-bold text-[#141110]">ofbuzz@ptsbi</span>
+          </div>
+          <div class="flex flex-col sm:flex-row items-center gap-4">
+            <img id="createQrImg" src="" alt="UPI QR" class="h-28 w-28 rounded-xl bg-white p-1 border border-black/15 shrink-0" />
+            <div class="space-y-2 flex-1 w-full text-xs">
+              <p class="text-black/75">Complete the exact UPI payment and attach your payment screenshot below before broadcasting a Prepaid order:</p>
+              <a id="createUpiBtn" href="#" class="btn-press inline-block px-4 py-2 rounded-xl bg-[#141110] text-[#C6A253] font-bold">Pay Exact Amount via UPI</a>
+              <div>
+                <label class="block text-[11px] font-bold text-[#800020] mb-1">Attach Payment Screenshot (Required for Prepaid)</label>
+                <input type="file" id="createProofFile" accept="image/*" class="w-full text-xs file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-[#800020] file:text-white file:font-bold" />
+              </div>
+            </div>
+          </div>
+        </div>
+
         <button id="submitBtn" type="submit" class="btn-press w-full btn-maroon py-4 rounded-2xl text-xs font-bold uppercase tracking-widest">Broadcast to Sellers</button>
       </form>
 
@@ -178,6 +205,7 @@
             </div>
             <div class="text-right"><span id="ordTotalAmt" class="text-2xl font-extrabold text-[#800020] block">INR 0</span><span id="ordRateInfo" class="text-xs text-black/60"></span></div>
           </div>
+
           <div id="radarBoostBox" class="p-4 rounded-2xl bg-[#F3EFE8] space-y-3">
             <p class="text-xs font-bold">Price is not competitive? Add extra INR per review:</p>
             <div class="grid grid-cols-3 gap-2">
@@ -186,6 +214,7 @@
               <button onclick="boostPrice(10, this)" class="btn-press py-2 rounded-xl bg-white border border-[#800020]/30 text-xs font-bold">+ INR 10</button>
             </div>
           </div>
+
           <div class="p-4 rounded-2xl border border-black/15 flex items-center gap-4">
             <img id="dynamicQrImg" src="" alt="QR" class="h-28 w-28 rounded-xl bg-white p-1 border" />
             <div class="space-y-2 flex-1">
@@ -193,16 +222,21 @@
               <input type="file" id="payProofFile" accept="image/*" onchange="uploadOrderProof(event)" class="w-full text-xs" />
             </div>
           </div>
+
+          <div id="buyerUploadedProofBox" class="hidden p-3.5 rounded-2xl bg-[#FAF8F5] border border-black/10 space-y-2">
+            <span class="text-[11px] font-bold uppercase text-emerald-800 block">Attached Payment Proof</span>
+            <img id="buyerUploadedProofImg" src="" alt="Uploaded Proof" class="max-h-44 rounded-xl border" />
+          </div>
         </div>
 
-        <div class="lg:col-span-6 luxury-card rounded-3xl p-6 flex flex-col h-[500px]">
+        <div class="lg:col-span-6 luxury-card rounded-3xl p-6 flex flex-col h-[520px]">
           <div class="flex justify-between items-center border-b border-black/10 pb-3">
             <h3 class="serif text-xl font-bold">Live Order Chat</h3>
-            <span class="text-[10px] text-black/55">Auto-deletes 24h after completion</span>
+            <span class="text-[11px] font-semibold text-[#800020] bg-[#800020]/10 px-2.5 py-1 rounded-full">Disappearing messages (24h after completion)</span>
           </div>
           <div id="chatMessages" class="flex-1 overflow-y-auto py-4 space-y-2.5"></div>
           <form onsubmit="sendChatMessage(event)" class="pt-3 border-t border-black/10 flex gap-2">
-            <input type="text" id="chatInput" required placeholder="Type message..." class="flex-1 px-4 py-2.5 rounded-xl bg-[#FAF8F5] border border-black/15 text-sm" />
+            <input type="text" id="chatInput" required placeholder="Send message to seller..." class="flex-1 px-4 py-2.5 rounded-xl bg-[#FAF8F5] border border-black/15 text-sm" />
             <button type="submit" class="btn-press btn-maroon px-5 py-2.5 rounded-xl text-xs font-bold">Send</button>
           </form>
         </div>
@@ -213,7 +247,7 @@
   <script>
     const API_URL = "https://script.google.com/macros/s/AKfycbyiZ_LpslHCrajsiGpgKs4sVqkANtYoGFN4nbtF2D1KMXypoiA7gf5hEyBJFrsvd0HS/exec";
     const ADMIN_UPI = "ofbuzz@ptsbi";
-    let appSettings = { base_rate_per_review: 5, max_discount_percent: 25, admin_upi_id: ADMIN_UPI };
+    let appSettings = { base_rate_per_review: 5, max_discount_percent: 25, admin_upi_id: ADMIN_UPI, min_review_quantity: 5 };
     let currentOrder = null;
     let lastMsgCount = -1;
     let chatTimer = null;
@@ -235,34 +269,96 @@
       document.getElementById('tab-' + t).classList.remove('hidden');
       renderSavedOrders();
     }
+    function compressImageToBase64(file) {
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = e => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            const scale = Math.min(1, 720 / img.width);
+            canvas.width = img.width * scale; canvas.height = img.height * scale;
+            canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL('image/jpeg', 0.65));
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+    function togglePrepaidGate() {
+      const isPrepaid = paymentMode.value === 'PREPAID_UPI';
+      prepaidGateBox.classList.toggle('hidden', !isPrepaid);
+    }
     async function initApp() {
       try { const r = await fetch(`${API_URL}?action=getSettings`); const d = await r.json(); if (d.status==='success') appSettings = d.settings; } catch(e) {}
       const base = parseFloat(appSettings.base_rate_per_review || 5);
       const disc = parseFloat(appSettings.max_discount_percent || 25);
+      const minQty = parseInt(appSettings.min_review_quantity || 5, 10);
+      qtyInput.min = minQty;
+      if (parseInt(qtyInput.value, 10) < minQty) qtyInput.value = minQty;
       displayBaseRate.textContent = `INR ${base.toFixed(2)} / rev`;
       rateSlider.min = (base * (1 - disc/100)).toFixed(2);
       rateSlider.max = (base * 2).toFixed(2);
       rateSlider.value = base;
       recalcOffer();
+      togglePrepaidGate();
       renderSavedOrders();
     }
     function recalcOffer() {
       const base = parseFloat(appSettings.base_rate_per_review || 5);
       const rate = parseFloat(rateSlider.value || base);
-      const qty = parseInt(qtyInput.value || 1, 10);
+      const qty = Math.max(5, parseInt(qtyInput.value || 5, 10));
+      const total = (rate * qty).toFixed(2);
       currentRateLabel.textContent = `INR ${rate.toFixed(2)}`;
-      totalPayableDisplay.textContent = `INR ${(rate * qty).toFixed(2)}`;
+      totalPayableDisplay.textContent = `INR ${total}`;
       discountBadge.textContent = rate < base ? `${Math.round(((base-rate)/base)*100)}% Discount` : (rate > base ? 'Surge Bid' : 'Standard Rate');
+      const upiUri = `upi://pay?pa=${encodeURIComponent(ADMIN_UPI)}&pn=Ofbuzz&am=${total}&cu=INR&tn=ReviewOrder`;
+      createUpiBtn.href = upiUri;
+      createQrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(upiUri)}`;
     }
     async function submitOrder(e) {
       e.preventDefault();
-      const btn = document.getElementById('submitBtn'); setBtnBusy(btn, true, 'Broadcasting');
+      const qty = parseInt(qtyInput.value, 10);
+      if (isNaN(qty) || qty < 5) {
+        return showToast('Minimum 5 reviews required per order.', 'error');
+      }
+      const isPrepaid = paymentMode.value === 'PREPAID_UPI';
+      const proofFile = createProofFile.files[0];
+      if (isPrepaid && !proofFile) {
+        return showToast('Please pay via UPI and attach payment screenshot for Prepaid orders.', 'error');
+      }
+
+      const btn = document.getElementById('submitBtn');
+      setBtnBusy(btn, true, 'Broadcasting');
       try {
-        const res = await apiCall({ action: 'createOrder', customerName: custName.value.trim(), customerPhone: custPhone.value.trim(), platform: platform.value, targetUrl: targetUrl.value.trim(), quantity: parseInt(qtyInput.value, 10), offeredRatePerReview: parseFloat(rateSlider.value), paymentMode: paymentMode.value });
+        let proofB64 = '';
+        if (proofFile) proofB64 = await compressImageToBase64(proofFile);
+
+        const res = await apiCall({
+          action: 'createOrder',
+          customerName: custName.value.trim(),
+          customerPhone: custPhone.value.trim(),
+          platform: platform.value,
+          targetUrl: targetUrl.value.trim(),
+          quantity: qty,
+          offeredRatePerReview: parseFloat(rateSlider.value),
+          paymentMode: paymentMode.value,
+          paymentProofBase64: proofB64
+        });
         if (res.status === 'success') {
           let saved = JSON.parse(localStorage.getItem('ofbuzz_buyer_orders') || '[]');
           if (!saved.includes(res.orderId)) { saved.unshift(res.orderId); localStorage.setItem('ofbuzz_buyer_orders', JSON.stringify(saved.slice(0, 6))); }
-          lookupOrderId.value = res.orderId; switchTab('track'); await loadOrderById(); showToast(`Live: ${res.orderId}`);
+          lookupOrderId.value = res.orderId;
+          e.target.reset();
+          qtyInput.value = 5;
+          recalcOffer();
+          togglePrepaidGate();
+          switchTab('track');
+          await loadOrderById();
+          showToast(`Live: ${res.orderId}`);
+        } else {
+          showToast(res.message || 'Failed', 'error');
         }
       } finally { setBtnBusy(btn, false); }
     }
@@ -283,8 +379,14 @@
           ordTotalAmt.textContent = `INR ${currentOrder.totalAmount}`;
           ordRateInfo.textContent = `${currentOrder.quantity} @ INR ${currentOrder.offeredRatePerReview}`;
           ordBadgeStatus.textContent = currentOrder.orderStatus;
-          ordBillingBadge.textContent = currentOrder.billingType || 'PREPAID';
+          ordBillingBadge.textContent = `${currentOrder.billingType || 'PREPAID'} | ${currentOrder.paymentStatus}`;
           radarBoostBox.classList.toggle('hidden', currentOrder.orderStatus !== 'OPEN');
+          if (currentOrder.paymentProofBase64) {
+            buyerUploadedProofBox.classList.remove('hidden');
+            buyerUploadedProofImg.src = currentOrder.paymentProofBase64;
+          } else {
+            buyerUploadedProofBox.classList.add('hidden');
+          }
           const upiUri = `upi://pay?pa=${encodeURIComponent(ADMIN_UPI)}&pn=Ofbuzz&am=${currentOrder.totalAmount}&cu=INR&tn=${encodeURIComponent(currentOrder.orderId)}`;
           dynamicUpiBtn.href = upiUri;
           dynamicQrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(upiUri)}`;
@@ -301,12 +403,9 @@
     }
     async function uploadOrderProof(e) {
       const f = e.target.files[0]; if (!f || !currentOrder) return;
-      const reader = new FileReader();
-      reader.onload = async () => {
-        await apiCall({ action: 'submitOrderPayment', orderId: currentOrder.orderId, paymentMode: currentOrder.paymentMode, paymentProofBase64: reader.result });
-        showToast('Proof uploaded'); loadOrderById();
-      };
-      reader.readAsDataURL(f);
+      const b64 = await compressImageToBase64(f);
+      await apiCall({ action: 'submitOrderPayment', orderId: currentOrder.orderId, paymentMode: currentOrder.paymentMode, paymentProofBase64: b64 });
+      showToast('Proof uploaded'); loadOrderById();
     }
     async function fetchChat() {
       if (!currentOrder) return;
@@ -322,8 +421,7 @@
       e.preventDefault();
       if (!currentOrder) return;
       const text = chatInput.value.trim(); if (!text) return;
-      const tempId = 'tmp-' + Date.now();
-      chatMessages.insertAdjacentHTML('beforeend', `<div id="${tempId}" class="p-3 rounded-2xl text-xs bg-[#800020]/70 text-white ml-auto max-w-[80%]"><b>${currentOrder.customerName}:</b> ${text}</div>`);
+      chatMessages.insertAdjacentHTML('beforeend', `<div class="p-3 rounded-2xl text-xs bg-[#800020]/70 text-white ml-auto max-w-[80%]"><b>${currentOrder.customerName}:</b> ${text}</div>`);
       chatMessages.scrollTop = chatMessages.scrollHeight;
       chatInput.value = '';
       await apiCall({ action: 'sendMessage', orderId: currentOrder.orderId, senderRole: 'buyer', senderId: currentOrder.orderId, senderName: currentOrder.customerName, message: text });
