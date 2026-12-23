@@ -68,7 +68,6 @@
   <div id="topProgress" class="status-bar"></div>
   <div id="toastBox" class="fixed top-5 right-5 z-50 flex flex-col gap-2.5 max-w-sm"></div>
 
-  <!-- Payment Proof Modal for Seller -->
   <div id="sellerProofModal" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 hidden items-center justify-center p-4" onclick="if(event.target===this)closeSellerProof()">
     <div class="bg-white rounded-3xl max-w-lg w-full p-6 space-y-4 border border-[#C6A253]/40 fade-in">
       <div class="flex justify-between items-center border-b border-black/10 pb-3">
@@ -90,7 +89,8 @@
           <span class="text-[10px] uppercase tracking-[0.24em] text-[#C6A253] font-bold">Provider Desk</span>
         </div>
       </div>
-      <div id="headerUserControls" class="hidden items-center gap-3">
+      <div id="headerUserControls" class="hidden items-center gap-2.5">
+        <button id="notifPermBtn" onclick="requestNotificationPermission()" class="btn-press px-3 py-1.5 rounded-xl bg-[#C6A253] text-[#141110] text-xs font-bold">Enable Alerts</button>
         <span id="alertBell" class="px-3 py-1.5 rounded-full bg-[#800020] text-white text-xs font-bold">0 New Orders</span>
         <button onclick="logoutProvider()" class="btn-press px-4 py-2 rounded-xl border border-white/25 text-xs font-semibold">Logout</button>
       </div>
@@ -98,13 +98,11 @@
     </div>
   </header>
 
-  <!-- STRICT AUTH GATE: NO ORDERS SHOWN WITHOUT LOGGED-IN SESSION -->
   <main id="authSection" class="max-w-6xl mx-auto px-4 sm:px-6 py-12 w-full flex-1">
     <div class="grid lg:grid-cols-12 gap-8 items-start">
       <div class="lg:col-span-5 luxury-card rounded-3xl p-7 fade-in">
         <span class="text-[10px] uppercase tracking-[0.22em] text-[#800020] font-bold">Verified Sellers Only</span>
         <h2 class="serif text-3xl font-bold mt-1 mb-2">Provider Sign In</h2>
-        <p class="text-xs text-black/65 mb-5">Sign in with your approved Seller credentials to view live inquiries and payment proofs.</p>
         <form onsubmit="handleLogin(event)" class="space-y-4">
           <input type="text" id="loginId" required placeholder="Registered Email or Phone" class="w-full px-4 py-3 rounded-xl bg-[#FAF8F5] border border-black/15 text-sm" />
           <input type="password" id="loginPass" required placeholder="Password" class="w-full px-4 py-3 rounded-xl bg-[#FAF8F5] border border-black/15 text-sm" />
@@ -118,7 +116,6 @@
           <img id="regQrImg" src="" alt="UPI QR" class="h-24 w-24 rounded-xl bg-white p-1 border" />
           <div class="text-xs space-y-1">
             <span class="font-bold text-sm block">Pay INR 99 to ofbuzz@ptsbi</span>
-            <p class="text-black/70">Upload screenshot below. Verified in 24-72 hours or full refund issued.</p>
             <a id="regUpiLink" href="#" class="btn-press inline-block px-3.5 py-1.5 rounded-lg bg-[#800020] text-white font-bold">Open UPI App</a>
           </div>
         </div>
@@ -146,7 +143,6 @@
     <div id="pendingMemberBanner" class="hidden p-5 rounded-3xl bg-[#141110] text-[#FAF8F5] border border-[#C6A253]">
       <span class="text-[10px] uppercase tracking-widest text-[#C6A253] font-bold" id="memberStatusLabel">PENDING APPROVAL</span>
       <h3 class="serif text-2xl font-bold mt-0.5">Membership Verification Under Review</h3>
-      <p class="text-xs text-white/75 mt-1">Order claiming unlocks as soon as Admin approves your membership (24-72 hours or refund).</p>
     </div>
 
     <div class="flex flex-wrap items-center justify-between gap-3 bg-[#F3EFE8] p-2 rounded-2xl">
@@ -202,8 +198,9 @@
       if (raw && raw.providerId) provider = raw;
     } catch (e) { provider = null; }
 
-    let dismissedOrders = JSON.parse(localStorage.getItem('ofbuzz_dismissed_orders') || '[]');
-    let knownOpenIds = [];
+    // Stores dismissed keys as "ORD-123:boostVersion" so boosting re-notifies dismissed sellers
+    let dismissedKeys = JSON.parse(localStorage.getItem('ofbuzz_dismissed_keys') || '[]');
+    let notifiedKeys = [];
     let allProviderOrders = [];
     let selectedChatOrderId = null;
     let lastSellerMsgCount = -1;
@@ -219,8 +216,39 @@
     function showToast(msg, type = 'info') {
       const el = document.createElement('div');
       el.className = `px-4 py-3 rounded-2xl text-xs font-bold shadow-2xl border fade-in ${type==='error'?'bg-red-950 text-white border-red-500':'bg-[#141110] text-white border-[#C6A253]'}`;
-      el.textContent = msg; toastBox.appendChild(el); setTimeout(() => el.remove(), 4000);
+      el.textContent = msg; toastBox.appendChild(el); setTimeout(() => el.remove(), 4500);
     }
+    function playAlertBeep() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine'; osc.frequency.value = 880;
+        gain.gain.value = 0.08;
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(); setTimeout(() => { osc.stop(); ctx.close(); }, 180);
+      } catch (e) {}
+    }
+    async function requestNotificationPermission() {
+      if (!('Notification' in window)) return showToast('Browser notifications not supported', 'error');
+      const perm = await Notification.requestPermission();
+      updateNotifBtnState(perm);
+      showToast(perm === 'granted' ? 'Mobile & browser alerts enabled' : 'Alert permission denied');
+    }
+    function updateNotifBtnState(perm) {
+      if (!notifPermBtn) return;
+      if (perm === 'granted') {
+        notifPermBtn.textContent = 'Alerts ON';
+        notifPermBtn.className = 'px-3 py-1.5 rounded-xl bg-emerald-700 text-white text-xs font-bold';
+      }
+    }
+    function fireNativeNotification(title, body) {
+      playAlertBeep();
+      if ('Notification' in window && Notification.permission === 'granted') {
+        try { new Notification(title, { body, icon: 'https://i.pinimg.com/736x/98/0a/b3/980ab3aefe9b8da68321b1576bae328a.jpg' }); } catch (e) {}
+      }
+    }
+
     async function apiCall(payload) { setLoadingBar(true); try { const r = await fetch(API_URL, { method: 'POST', body: JSON.stringify(payload) }); return await r.json(); } finally { setLoadingBar(false); } }
     function compressImageToBase64(file) {
       return new Promise((resolve) => {
@@ -244,14 +272,10 @@
       const upiUri = `upi://pay?pa=${encodeURIComponent(ADMIN_UPI)}&pn=Ofbuzz&am=99&cu=INR&tn=Membership`;
       regUpiLink.href = upiUri;
       regQrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(upiUri)}`;
+      if ('Notification' in window) updateNotifBtnState(Notification.permission);
 
-      if (provider && provider.providerId) {
-        enterDashboard();
-      } else {
-        localStorage.removeItem('ofbuzz_provider');
-        authSection.classList.remove('hidden');
-        dashboardSection.classList.add('hidden');
-      }
+      if (provider && provider.providerId) enterDashboard();
+      else { localStorage.removeItem('ofbuzz_provider'); authSection.classList.remove('hidden'); dashboardSection.classList.add('hidden'); }
     }
 
     async function handleRegister(e) {
@@ -274,10 +298,9 @@
         if (res.status === 'success' && res.provider && res.provider.providerId) {
           provider = res.provider;
           localStorage.setItem('ofbuzz_provider', JSON.stringify(provider));
+          if ('Notification' in window && Notification.permission === 'default') requestNotificationPermission();
           enterDashboard();
-        } else {
-          showToast(res.message || 'Invalid credentials', 'error');
-        }
+        } else showToast(res.message || 'Invalid credentials', 'error');
       } finally { setBtnBusy(btn, false); }
     }
 
@@ -291,11 +314,8 @@
 
     function enterDashboard() {
       if (!provider || !provider.providerId) return;
-      authSection.classList.add('hidden');
-      headerBuyerLink.classList.add('hidden');
-      dashboardSection.classList.remove('hidden');
-      headerUserControls.classList.remove('hidden');
-      headerUserControls.classList.add('flex');
+      authSection.classList.add('hidden'); headerBuyerLink.classList.add('hidden'); dashboardSection.classList.remove('hidden');
+      headerUserControls.classList.remove('hidden'); headerUserControls.classList.add('flex');
       refreshProviderData(false);
       if (radarPollTimer) clearInterval(radarPollTimer);
       radarPollTimer = setInterval(() => refreshProviderData(false), 5000);
@@ -309,27 +329,27 @@
         if (data.provider) {
           provider = Object.assign(provider, data.provider);
           localStorage.setItem('ofbuzz_provider', JSON.stringify(provider));
-          if (provider.accountStatus !== 'ACTIVE') {
-            pendingMemberBanner.classList.remove('hidden');
-            memberStatusLabel.textContent = provider.accountStatus;
-          } else {
-            pendingMemberBanner.classList.add('hidden');
-          }
+          pendingMemberBanner.classList.toggle('hidden', provider.accountStatus === 'ACTIVE');
+          memberStatusLabel.textContent = provider.accountStatus;
         }
         allProviderOrders = data.orders || [];
-        const openNow = allProviderOrders.filter(o => o.orderStatus === 'OPEN' && !dismissedOrders.includes(o.orderId));
+        const openNow = allProviderOrders.filter(o => {
+          const key = `${o.orderId}:${o.boostVersion || 1}`;
+          return o.orderStatus === 'OPEN' && !dismissedKeys.includes(key);
+        });
         alertBell.textContent = `${openNow.length} New Orders`;
         openNow.forEach(o => {
-          if (!knownOpenIds.includes(o.orderId)) {
-            knownOpenIds.push(o.orderId);
-            showToast(`New Order: ${o.orderId} (${o.billingType}) - INR ${o.totalAmount}`);
+          const key = `${o.orderId}:${o.boostVersion || 1}`;
+          if (!notifiedKeys.includes(key)) {
+            notifiedKeys.push(key);
+            const tag = (o.boostVersion || 1) > 1 ? 'PRICE BOOSTED' : 'NEW ORDER';
+            showToast(`${tag}: ${o.orderId} - INR ${o.totalAmount} (${o.billingType})`);
+            fireNativeNotification(`Ofbuzz ${tag}`, `${o.orderId}: ${o.quantity} reviews @ INR ${o.offeredRatePerReview} (Total INR ${o.totalAmount})`);
           }
         });
         renderRadar(openNow); renderMyClaimed(); renderPayouts(data.payouts || []);
         if (toast) showToast('Feed synced');
-      } else {
-        logoutProvider();
-      }
+      } else logoutProvider();
     }
 
     function switchProviderTab(tab) {
@@ -341,14 +361,15 @@
       document.getElementById('ptab-' + tab).classList.add('bg-[#800020]', 'text-white');
     }
 
-    function dismissOrder(orderId) {
-      if (!dismissedOrders.includes(orderId)) {
-        dismissedOrders.push(orderId);
-        localStorage.setItem('ofbuzz_dismissed_orders', JSON.stringify(dismissedOrders));
+    function dismissOrder(orderId, boostVersion) {
+      const key = `${orderId}:${boostVersion || 1}`;
+      if (!dismissedKeys.includes(key)) {
+        dismissedKeys.push(key);
+        localStorage.setItem('ofbuzz_dismissed_keys', JSON.stringify(dismissedKeys));
       }
-      const openNow = allProviderOrders.filter(o => o.orderStatus === 'OPEN' && !dismissedOrders.includes(o.orderId));
+      const openNow = allProviderOrders.filter(o => o.orderStatus === 'OPEN' && !dismissedKeys.includes(`${o.orderId}:${o.boostVersion || 1}`));
       renderRadar(openNow);
-      showToast(`Dismissed ${orderId}`);
+      showToast(`Skipped ${orderId} (re-alerts if buyer boosts rate)`);
     }
 
     async function viewBuyerPaymentProof(orderId, btn) {
@@ -360,18 +381,11 @@
         if (ord && ord.paymentProofBase64) {
           sellerProofTitle.textContent = `Payment Proof: ${orderId} (${ord.billingType})`;
           sellerProofImg.src = ord.paymentProofBase64;
-          sellerProofModal.classList.remove('hidden');
-          sellerProofModal.classList.add('flex');
-        } else {
-          showToast('No payment screenshot attached yet.', 'error');
-        }
+          sellerProofModal.classList.remove('hidden'); sellerProofModal.classList.add('flex');
+        } else showToast('No payment screenshot attached yet.', 'error');
       } finally { setBtnBusy(btn, false); }
     }
-
-    function closeSellerProof() {
-      sellerProofModal.classList.add('hidden');
-      sellerProofModal.classList.remove('flex');
-    }
+    function closeSellerProof() { sellerProofModal.classList.add('hidden'); sellerProofModal.classList.remove('flex'); }
 
     function renderRadar(open) {
       pviewRadar = document.getElementById('pview-radar');
@@ -382,8 +396,9 @@
               <div class="flex gap-1.5 items-center flex-wrap">
                 <span class="text-[#800020]">${o.platform}</span>
                 <span class="px-2 py-0.5 rounded-full text-[10px] ${o.billingType==='POSTPAID'?'bg-amber-100 text-amber-900':'bg-emerald-100 text-emerald-900'}">${o.billingType || 'PREPAID'}</span>
+                ${(o.boostVersion || 1) > 1 ? `<span class="px-2 py-0.5 rounded-full text-[10px] bg-[#141110] text-[#C6A253]">BOOSTED v${o.boostVersion}</span>` : ''}
               </div>
-              <button onclick="dismissOrder('${o.orderId}')" title="Skip Order" class="btn-press h-6 w-6 rounded-full bg-black/10 hover:bg-red-600 hover:text-white text-xs font-extrabold">X</button>
+              <button onclick="dismissOrder('${o.orderId}', ${o.boostVersion || 1})" title="Skip Order" class="btn-press h-6 w-6 rounded-full bg-black/10 hover:bg-red-600 hover:text-white text-xs font-extrabold">X</button>
             </div>
             <p class="text-xs truncate mb-2 text-black/70">${o.targetUrl}</p>
             ${o.hasPaymentProof ? `<button onclick="viewBuyerPaymentProof('${o.orderId}', this)" class="btn-press mb-2.5 text-[11px] font-bold text-[#800020] underline">View Payment Proof</button>` : `<span class="block mb-2.5 text-[10px] text-black/50">No proof uploaded</span>`}
