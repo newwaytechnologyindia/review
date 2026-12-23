@@ -61,10 +61,10 @@
       z-index: 9999; transition: width 0.25s ease, opacity 0.3s ease; opacity: 0;
     }
     @keyframes pulseBorder {
-      0%, 100% { box-shadow: 0 0 0 0 rgba(198, 162, 83, 0.65); }
-      50% { box-shadow: 0 0 0 8px rgba(198, 162, 83, 0); }
+      0%, 100% { box-shadow: 0 0 0 0 rgba(198, 162, 83, 0.75); }
+      50% { box-shadow: 0 0 0 10px rgba(198, 162, 83, 0); }
     }
-    .alert-glow { animation: pulseBorder 1.8s infinite; }
+    .alert-glow { animation: pulseBorder 1.4s infinite; }
   </style>
 
 </head>
@@ -73,6 +73,7 @@
   <div id="topProgress" class="status-bar"></div>
   <div id="toastBox" class="fixed top-5 right-5 z-50 flex flex-col gap-2.5 max-w-sm"></div>
 
+  <!-- Payment Proof Modal -->
   <div id="sellerProofModal" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 hidden items-center justify-center p-4" onclick="if(event.target===this)closeSellerProof()">
     <div class="bg-white rounded-3xl max-w-lg w-full p-6 space-y-4 border border-[#C6A253]/40 fade-in">
       <div class="flex justify-between items-center border-b border-black/10 pb-3">
@@ -81,6 +82,23 @@
       </div>
       <div class="max-h-[70vh] overflow-auto flex justify-center bg-[#FAF8F5] rounded-2xl p-3">
         <img id="sellerProofImg" src="" alt="Payment Proof" class="max-w-full rounded-xl" />
+      </div>
+    </div>
+  </div>
+
+  <!-- Live Incoming Inquiry Ringing Banner (Stays active & loops ringtone until accepted or skipped) -->
+  <div id="ringingBanner" class="hidden sticky top-20 z-20 bg-[#141110] text-[#FAF8F5] border-b-2 border-[#C6A253] px-4 py-3.5 alert-glow">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <span class="h-3 w-3 rounded-full bg-[#C6A253] animate-ping"></span>
+        <div>
+          <span class="text-[10px] uppercase tracking-[0.22em] text-[#C6A253] font-extrabold block">Incoming Inquiry Ringing</span>
+          <span id="ringingSummary" class="text-xs sm:text-sm font-bold">Open inquiry waiting for pickup...</span>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="muteRingBtn" onclick="toggleMuteRing()" class="btn-press px-3.5 py-2 rounded-xl bg-white/15 text-white text-xs font-bold">Mute Ring</button>
+        <button onclick="switchProviderTab('radar')" class="btn-press btn-gold px-4 py-2 rounded-xl text-xs font-extrabold uppercase">View & Accept</button>
       </div>
     </div>
   </div>
@@ -95,7 +113,7 @@
         </div>
       </div>
       <div id="headerUserControls" class="hidden items-center gap-2.5">
-        <button onclick="playAlertBeep(true)" class="btn-press px-3 py-1.5 rounded-xl bg-white/15 text-white text-xs font-bold">Sound Test</button>
+        <button onclick="testRingtone()" class="btn-press px-3 py-1.5 rounded-xl bg-white/15 text-white text-xs font-bold">Ring Test</button>
         <button id="notifPermBtn" onclick="requestNotificationPermission()" class="btn-press px-3 py-1.5 rounded-xl bg-[#C6A253] text-[#141110] text-xs font-bold">Enable Alerts</button>
         <span id="alertBell" class="px-3 py-1.5 rounded-full bg-[#800020] text-white text-xs font-bold">0 New Orders</span>
         <button onclick="logoutProvider()" class="btn-press px-4 py-2 rounded-xl border border-white/25 text-xs font-semibold">Logout</button>
@@ -218,46 +236,6 @@
     };
   })();
 
-    
-    let _audioCtx = null;
-    function unlockAudio() {
-      try {
-        if (!_audioCtx) {
-          const Ctx = window.AudioContext || window.webkitAudioContext;
-          if (!Ctx) return;
-          _audioCtx = new Ctx();
-        }
-        if (_audioCtx.state === 'suspended') {
-          _audioCtx.resume().catch(() => {});
-        }
-      } catch (e) {}
-    }
-    ['pointerdown', 'touchstart', 'click', 'keydown'].forEach(ev => {
-      document.addEventListener(ev, unlockAudio, { passive: true });
-    });
-    function playToneSequence(notes, gapMs = 140, durSec = 0.18, vol = 0.16) {
-      unlockAudio();
-      try {
-        if (!_audioCtx) return;
-        if (_audioCtx.state === 'suspended') _audioCtx.resume().catch(() => {});
-        const now = _audioCtx.currentTime;
-        notes.forEach((freq, idx) => {
-          const start = now + (idx * gapMs) / 1000;
-          const osc = _audioCtx.createOscillator();
-          const gain = _audioCtx.createGain();
-          osc.type = 'triangle';
-          osc.frequency.setValueAtTime(freq, start);
-          gain.gain.setValueAtTime(0.0001, start);
-          gain.gain.exponentialRampToValueAtTime(vol, start + 0.02);
-          gain.gain.exponentialRampToValueAtTime(0.0001, start + durSec);
-          osc.connect(gain);
-          gain.connect(_audioCtx.destination);
-          osc.start(start);
-          osc.stop(start + durSec + 0.04);
-        });
-      } catch (e) {}
-    }
-
     const API_URL = "https://script.google.com/macros/s/AKfycbyiZ_LpslHCrajsiGpgKs4sVqkANtYoGFN4nbtF2D1KMXypoiA7gf5hEyBJFrsvd0HS/exec";
     const ADMIN_UPI = "ofbuzz@ptsbi";
     let provider = null;
@@ -275,10 +253,135 @@
     let radarPollTimer = null;
     const origDocTitle = document.title;
 
-    function playAlertBeep(isLongOrder = false) {
-      if (isLongOrder) playToneSequence([880, 1174, 1568], 140, 0.18, 0.18);
-      else playToneSequence([740], 0, 0.12, 0.12);
+    // =========================================================================
+    // PERSISTENT LOOPING RINGTONE ENGINE (RINGS CONTINUOUSLY UNTIL ACCEPTED)
+    // =========================================================================
+    let _audioCtx = null;
+    let _ringLoopTimer = null;
+    let _isRinging = false;
+    let _ringMuted = false;
+    let _titleBlinkTimer = null;
+
+    function unlockAudio() {
+      try {
+        if (!_audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return;
+          _audioCtx = new Ctx();
+        }
+        if (_audioCtx.state === 'suspended') {
+          _audioCtx.resume().catch(() => {});
+        }
+      } catch (e) {}
     }
+    ['pointerdown', 'touchstart', 'click', 'keydown'].forEach(ev => {
+      document.addEventListener(ev, unlockAudio, { passive: true });
+    });
+
+    function playRingBurst() {
+      if (_ringMuted) return;
+      unlockAudio();
+      try {
+        if (!_audioCtx) return;
+        if (_audioCtx.state === 'suspended') _audioCtx.resume().catch(() => {});
+        const now = _audioCtx.currentTime;
+        // 2.2-second rich phone ring pattern (dual-harmonic melody + cadence)
+        const pattern = [
+          [784, 0.00, 0.16],
+          [988, 0.18, 0.16],
+          [1175, 0.36, 0.18],
+          [1568, 0.56, 0.28],
+          [1175, 0.96, 0.16],
+          [1568, 1.14, 0.34]
+        ];
+        pattern.forEach(([freq, offset, dur]) => {
+          const start = now + offset;
+          const osc1 = _audioCtx.createOscillator();
+          const osc2 = _audioCtx.createOscillator();
+          const gain = _audioCtx.createGain();
+          osc1.type = 'triangle';
+          osc2.type = 'sine';
+          osc1.frequency.setValueAtTime(freq, start);
+          osc2.frequency.setValueAtTime(freq * 1.5, start);
+          gain.gain.setValueAtTime(0.0001, start);
+          gain.gain.exponentialRampToValueAtTime(0.18, start + 0.025);
+          gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+          osc1.connect(gain);
+          osc2.connect(gain);
+          gain.connect(_audioCtx.destination);
+          osc1.start(start);
+          osc2.start(start);
+          osc1.stop(start + dur + 0.03);
+          osc2.stop(start + dur + 0.03);
+        });
+        if (navigator.vibrate) {
+          try { navigator.vibrate([300, 150, 300]); } catch (e) {}
+        }
+      } catch (e) {}
+    }
+
+    function playShortChatPing() {
+      unlockAudio();
+      try {
+        if (!_audioCtx) return;
+        if (_audioCtx.state === 'suspended') _audioCtx.resume().catch(() => {});
+        const now = _audioCtx.currentTime;
+        const osc = _audioCtx.createOscillator();
+        const gain = _audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(840, now);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(0.11, now + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.12);
+        osc.connect(gain);
+        gain.connect(_audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.14);
+      } catch (e) {}
+    }
+
+    function startLoopingRingtone(openOrders) {
+      if (!openOrders || openOrders.length === 0) {
+        stopLoopingRingtone();
+        return;
+      }
+      ringingBanner.classList.remove('hidden');
+      const latest = openOrders[0];
+      ringingSummary.textContent = `${openOrders.length} Live Inquiry Waiting — ${latest.orderId} (${latest.platform} • ${latest.quantity} reviews • INR ${latest.totalAmount})`;
+
+      if (!_isRinging) {
+        _isRinging = true;
+        playRingBurst();
+        _ringLoopTimer = setInterval(playRingBurst, 2600);
+        let flip = false;
+        _titleBlinkTimer = setInterval(() => {
+          flip = !flip;
+          document.title = flip ? `(1) NEW INQUIRY — ACCEPT NOW` : origDocTitle;
+        }, 1100);
+      }
+    }
+
+    function stopLoopingRingtone() {
+      _isRinging = false;
+      ringingBanner.classList.add('hidden');
+      if (_ringLoopTimer) { clearInterval(_ringLoopTimer); _ringLoopTimer = null; }
+      if (_titleBlinkTimer) { clearInterval(_titleBlinkTimer); _titleBlinkTimer = null; }
+      document.title = origDocTitle;
+    }
+
+    function toggleMuteRing() {
+      _ringMuted = !_ringMuted;
+      muteRingBtn.textContent = _ringMuted ? 'Unmute Ring' : 'Mute Ring';
+      if (!_ringMuted && _isRinging) playRingBurst();
+    }
+
+    function testRingtone() {
+      _ringMuted = false;
+      muteRingBtn.textContent = 'Mute Ring';
+      playRingBurst();
+      showToast('Playing long ringtone pattern (loops automatically when inquiries are open)', 'info', 4500);
+    }
+
     function setLoadingBar(active) { const b = document.getElementById('topProgress'); b.style.opacity = active ? '1' : '0'; b.style.width = active ? '75%' : '0%'; }
     function setBtnBusy(btn, busy, label) {
       if (!btn) return;
@@ -301,17 +404,17 @@
     }
     async function requestNotificationPermission() {
       unlockAudio();
-      playAlertBeep(true);
+      playRingBurst();
       if (!('Notification' in window)) {
-        showToast('In-app audio & banner alerts active (iframe mode)', 'info', 3000);
+        showToast('In-app looping ringtone & banner alerts active', 'info', 3000);
         return;
       }
       try {
         const perm = await Notification.requestPermission();
         updateNotifBtnState(perm);
-        showToast(perm === 'granted' ? 'System & mobile alerts enabled' : 'In-app banner & sound alerts active');
+        showToast(perm === 'granted' ? 'System & mobile alerts enabled' : 'In-app looping ringtone & banner active');
       } catch (e) {
-        showToast('In-app banner & sound alerts active');
+        showToast('In-app looping ringtone & banner active');
       }
     }
     function updateNotifBtnState(perm) {
@@ -322,11 +425,6 @@
       }
     }
     function fireNativeNotification(title, body, sticky = false) {
-      playAlertBeep(sticky);
-      if (sticky) {
-        document.title = `[NEW ORDER] ${origDocTitle}`;
-        setTimeout(() => { document.title = origDocTitle; }, 10000);
-      }
       if ('Notification' in window && Notification.permission === 'granted') {
         try {
           new Notification(title, {
@@ -381,6 +479,7 @@
 
     async function handleLogin(e) {
       e.preventDefault();
+      unlockAudio();
       const btn = document.getElementById('loginBtn'); setBtnBusy(btn, true, 'Signing In');
       try {
         const res = await apiCall({ action: 'loginProvider', identifier: loginId.value.trim(), password: loginPass.value });
@@ -394,6 +493,7 @@
     }
 
     function logoutProvider() {
+      stopLoopingRingtone();
       SafeStore.remove('ofbuzz_provider');
       provider = null;
       if (radarPollTimer) clearInterval(radarPollTimer);
@@ -407,7 +507,7 @@
       headerUserControls.classList.remove('hidden'); headerUserControls.classList.add('flex');
       refreshProviderData(false);
       if (radarPollTimer) clearInterval(radarPollTimer);
-      radarPollTimer = setInterval(() => refreshProviderData(false), 5000);
+      radarPollTimer = setInterval(() => refreshProviderData(false), 3500);
     }
 
     async function refreshProviderData(toast = false) {
@@ -427,15 +527,23 @@
           return o.orderStatus === 'OPEN' && !dismissedKeys.includes(key);
         });
         alertBell.textContent = `${openNow.length} New Orders`;
+
+        // Loop long ringtone continuously while ANY open inquiry remains unclaimed; stop immediately once claimed/gone
+        if (openNow.length > 0) {
+          startLoopingRingtone(openNow);
+        } else {
+          stopLoopingRingtone();
+        }
+
         openNow.forEach(o => {
           const key = `${o.orderId}:${o.boostVersion || 1}`;
           if (!notifiedKeys.includes(key)) {
             notifiedKeys.push(key);
-            const tag = (o.boostVersion || 1) > 1 ? 'PRICE BOOSTED' : 'NEW ORDER';
+            const tag = (o.boostVersion || 1) > 1 ? 'PRICE BOOSTED' : 'NEW INQUIRY';
             showToast(
               `${o.orderId} (${o.platform}) | ${o.quantity} reviews @ INR ${o.offeredRatePerReview} | Total INR ${o.totalAmount} [${o.billingType}]`,
               'info',
-              12000,
+              14000,
               tag
             );
             fireNativeNotification(
@@ -466,8 +574,10 @@
         SafeStore.set('ofbuzz_dismissed_keys', JSON.stringify(dismissedKeys));
       }
       const openNow = allProviderOrders.filter(o => o.orderStatus === 'OPEN' && !dismissedKeys.includes(`${o.orderId}:${o.boostVersion || 1}`));
+      if (openNow.length === 0) stopLoopingRingtone();
+      else startLoopingRingtone(openNow);
       renderRadar(openNow);
-      showToast(`Skipped ${orderId} (re-alerts if buyer boosts rate)`);
+      showToast(`Skipped ${orderId} (re-rings if buyer boosts rate)`);
     }
 
     async function viewBuyerPaymentProof(orderId, btn) {
@@ -515,7 +625,12 @@
       try {
         const res = await apiCall({ action: 'claimOrder', orderId, providerId: provider.providerId });
         showToast(res.message, res.status === 'success' ? 'info' : 'error');
-        if (res.status === 'success') { await refreshProviderData(false); openSellerChat(orderId); switchProviderTab('myorders'); }
+        if (res.status === 'success') {
+          stopLoopingRingtone();
+          await refreshProviderData(false);
+          openSellerChat(orderId);
+          switchProviderTab('myorders');
+        }
       } finally { setBtnBusy(btn, false); }
     }
 
@@ -569,6 +684,7 @@
       lastSellerMsgCount = msgs.length;
       if (!isInitial && newIncoming.length > 0) {
         const latest = newIncoming[newIncoming.length - 1];
+        playShortChatPing();
         showToast(`${latest.senderName}: ${latest.message}`, 'info', 2200, 'New Message');
         fireNativeNotification(`Message from ${latest.senderName}`, latest.message, false);
       }
