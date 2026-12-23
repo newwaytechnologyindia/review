@@ -95,6 +95,7 @@
         </div>
       </div>
       <div id="headerUserControls" class="hidden items-center gap-2.5">
+        <button onclick="playAlertBeep(true)" class="btn-press px-3 py-1.5 rounded-xl bg-white/15 text-white text-xs font-bold">Sound Test</button>
         <button id="notifPermBtn" onclick="requestNotificationPermission()" class="btn-press px-3 py-1.5 rounded-xl bg-[#C6A253] text-[#141110] text-xs font-bold">Enable Alerts</button>
         <span id="alertBell" class="px-3 py-1.5 rounded-full bg-[#800020] text-white text-xs font-bold">0 New Orders</span>
         <button onclick="logoutProvider()" class="btn-press px-4 py-2 rounded-xl border border-white/25 text-xs font-semibold">Logout</button>
@@ -217,6 +218,46 @@
     };
   })();
 
+    
+    let _audioCtx = null;
+    function unlockAudio() {
+      try {
+        if (!_audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return;
+          _audioCtx = new Ctx();
+        }
+        if (_audioCtx.state === 'suspended') {
+          _audioCtx.resume().catch(() => {});
+        }
+      } catch (e) {}
+    }
+    ['pointerdown', 'touchstart', 'click', 'keydown'].forEach(ev => {
+      document.addEventListener(ev, unlockAudio, { passive: true });
+    });
+    function playToneSequence(notes, gapMs = 140, durSec = 0.18, vol = 0.16) {
+      unlockAudio();
+      try {
+        if (!_audioCtx) return;
+        if (_audioCtx.state === 'suspended') _audioCtx.resume().catch(() => {});
+        const now = _audioCtx.currentTime;
+        notes.forEach((freq, idx) => {
+          const start = now + (idx * gapMs) / 1000;
+          const osc = _audioCtx.createOscillator();
+          const gain = _audioCtx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, start);
+          gain.gain.setValueAtTime(0.0001, start);
+          gain.gain.exponentialRampToValueAtTime(vol, start + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, start + durSec);
+          osc.connect(gain);
+          gain.connect(_audioCtx.destination);
+          osc.start(start);
+          osc.stop(start + durSec + 0.04);
+        });
+      } catch (e) {}
+    }
+
     const API_URL = "https://script.google.com/macros/s/AKfycbyiZ_LpslHCrajsiGpgKs4sVqkANtYoGFN4nbtF2D1KMXypoiA7gf5hEyBJFrsvd0HS/exec";
     const ADMIN_UPI = "ofbuzz@ptsbi";
     let provider = null;
@@ -234,6 +275,10 @@
     let radarPollTimer = null;
     const origDocTitle = document.title;
 
+    function playAlertBeep(isLongOrder = false) {
+      if (isLongOrder) playToneSequence([880, 1174, 1568], 140, 0.18, 0.18);
+      else playToneSequence([740], 0, 0.12, 0.12);
+    }
     function setLoadingBar(active) { const b = document.getElementById('topProgress'); b.style.opacity = active ? '1' : '0'; b.style.width = active ? '75%' : '0%'; }
     function setBtnBusy(btn, busy, label) {
       if (!btn) return;
@@ -254,21 +299,9 @@
       toastBox.appendChild(el);
       setTimeout(() => el.remove(), durationMs);
     }
-    function playAlertBeep(isLongOrder = false) {
-      try {
-        const ctx = new (window.AudioContext || window.webkitAudioContext)();
-        const osc = ctx.createOscillator(); const gain = ctx.createGain();
-        osc.type = 'sine'; osc.frequency.value = isLongOrder ? 920 : 680;
-        gain.gain.value = 0.08;
-        osc.connect(gain); gain.connect(ctx.destination);
-        osc.start();
-        setTimeout(() => {
-          if (isLongOrder) osc.frequency.value = 1140;
-        }, 160);
-        setTimeout(() => { osc.stop(); ctx.close(); }, isLongOrder ? 380 : 130);
-      } catch (e) {}
-    }
     async function requestNotificationPermission() {
+      unlockAudio();
+      playAlertBeep(true);
       if (!('Notification' in window)) {
         showToast('In-app audio & banner alerts active (iframe mode)', 'info', 3000);
         return;
