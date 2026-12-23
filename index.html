@@ -61,10 +61,10 @@
       z-index: 9999; transition: width 0.25s ease, opacity 0.3s ease; opacity: 0;
     }
     @keyframes pulseBorder {
-      0%, 100% { box-shadow: 0 0 0 0 rgba(198, 162, 83, 0.65); }
-      50% { box-shadow: 0 0 0 8px rgba(198, 162, 83, 0); }
+      0%, 100% { box-shadow: 0 0 0 0 rgba(198, 162, 83, 0.75); }
+      50% { box-shadow: 0 0 0 10px rgba(198, 162, 83, 0); }
     }
-    .alert-glow { animation: pulseBorder 1.8s infinite; }
+    .alert-glow { animation: pulseBorder 1.4s infinite; }
   </style>
 
 </head>
@@ -72,6 +72,23 @@
   <div class="ambient-grid"></div>
   <div id="topProgress" class="status-bar"></div>
   <div id="toastBox" class="fixed top-5 right-5 z-50 flex flex-col gap-2.5 max-w-sm"></div>
+
+  <!-- In-Page Cancel Order Modal (Google Sites Iframe Safe - No native confirm() popup) -->
+  <div id="cancelConfirmModal" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 hidden items-center justify-center p-4" onclick="if(event.target===this)closeCancelModal()">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 space-y-4 border border-[#C6A253]/50 fade-in">
+      <div class="flex justify-between items-center border-b border-black/10 pb-3">
+        <h3 class="serif text-2xl font-bold">Cancel Broadcast Order</h3>
+        <button onclick="closeCancelModal()" class="btn-press px-3 py-1 rounded-xl bg-[#F3EFE8] text-xs font-bold">Close</button>
+      </div>
+      <p class="text-xs text-black/75 leading-relaxed">
+        Are you sure you want to cancel <strong id="cancelModalOrderLabel">this order</strong>? If payment was submitted, your refund will be processed within <strong>24-72 hours</strong>.
+      </p>
+      <div class="flex gap-2.5 pt-1">
+        <button onclick="closeCancelModal()" class="btn-press flex-1 py-3 rounded-xl bg-[#F3EFE8] text-xs font-bold uppercase">Keep Active</button>
+        <button id="confirmCancelActionBtn" onclick="executeCancelOrder()" class="btn-press flex-1 py-3 rounded-xl bg-[#800020] text-white text-xs font-bold uppercase">Confirm Cancel</button>
+      </div>
+    </div>
+  </div>
 
   <header class="sticky top-0 z-30 bg-[#FAF8F5]/92 backdrop-blur-md border-b border-[#800020]/10">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 h-20 flex items-center justify-between">
@@ -218,7 +235,7 @@
             </div>
             <div class="pt-2 border-t border-black/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <span class="text-[11px] text-black/70">If no one accepts, cancel for a <strong>24-72 hour refund</strong>.</span>
-              <button id="cancelOrderBtn" onclick="cancelCurrentOrder(this)" class="btn-press px-4 py-2 rounded-xl bg-[#141110] text-white text-xs font-bold uppercase">Cancel Order</button>
+              <button id="cancelOrderBtn" onclick="openCancelModal()" class="btn-press px-4 py-2 rounded-xl bg-[#141110] text-white text-xs font-bold uppercase">Cancel Order</button>
             </div>
           </div>
 
@@ -278,7 +295,13 @@
     };
   })();
 
-    
+    const API_URL = "https://script.google.com/macros/s/AKfycbyiZ_LpslHCrajsiGpgKs4sVqkANtYoGFN4nbtF2D1KMXypoiA7gf5hEyBJFrsvd0HS/exec";
+    const ADMIN_UPI = "ofbuzz@ptsbi";
+    let appSettings = { base_rate_per_review: 5, max_discount_percent: 25, admin_upi_id: ADMIN_UPI, min_review_quantity: 5 };
+    let currentOrder = null;
+    let lastMsgCount = -1;
+    let chatTimer = null;
+
     let _audioCtx = null;
     function unlockAudio() {
       try {
@@ -287,45 +310,33 @@
           if (!Ctx) return;
           _audioCtx = new Ctx();
         }
-        if (_audioCtx.state === 'suspended') {
-          _audioCtx.resume().catch(() => {});
-        }
+        if (_audioCtx.state === 'suspended') _audioCtx.resume().catch(() => {});
       } catch (e) {}
     }
     ['pointerdown', 'touchstart', 'click', 'keydown'].forEach(ev => {
       document.addEventListener(ev, unlockAudio, { passive: true });
     });
-    function playToneSequence(notes, gapMs = 140, durSec = 0.18, vol = 0.16) {
+    function playPing() {
       unlockAudio();
       try {
         if (!_audioCtx) return;
         if (_audioCtx.state === 'suspended') _audioCtx.resume().catch(() => {});
         const now = _audioCtx.currentTime;
-        notes.forEach((freq, idx) => {
-          const start = now + (idx * gapMs) / 1000;
+        [780, 980].forEach((freq, idx) => {
+          const start = now + idx * 0.09;
           const osc = _audioCtx.createOscillator();
           const gain = _audioCtx.createGain();
           osc.type = 'triangle';
           osc.frequency.setValueAtTime(freq, start);
           gain.gain.setValueAtTime(0.0001, start);
-          gain.gain.exponentialRampToValueAtTime(vol, start + 0.02);
-          gain.gain.exponentialRampToValueAtTime(0.0001, start + durSec);
-          osc.connect(gain);
-          gain.connect(_audioCtx.destination);
-          osc.start(start);
-          osc.stop(start + durSec + 0.04);
+          gain.gain.exponentialRampToValueAtTime(0.14, start + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.11);
+          osc.connect(gain); gain.connect(_audioCtx.destination);
+          osc.start(start); osc.stop(start + 0.13);
         });
       } catch (e) {}
     }
 
-    const API_URL = "https://script.google.com/macros/s/AKfycbyiZ_LpslHCrajsiGpgKs4sVqkANtYoGFN4nbtF2D1KMXypoiA7gf5hEyBJFrsvd0HS/exec";
-    const ADMIN_UPI = "ofbuzz@ptsbi";
-    let appSettings = { base_rate_per_review: 5, max_discount_percent: 25, admin_upi_id: ADMIN_UPI, min_review_quantity: 5 };
-    let currentOrder = null;
-    let lastMsgCount = -1;
-    let chatTimer = null;
-
-    function playPing() { playToneSequence([780, 980], 90, 0.11, 0.14); }
     function setLoadingBar(active) { const b = document.getElementById('topProgress'); b.style.opacity = active ? '1' : '0'; b.style.width = active ? '75%' : '0%'; }
     function setBtnBusy(btn, busy, label) {
       if (!btn) return;
@@ -458,12 +469,23 @@
         await loadOrderById();
       } finally { setBtnBusy(btn, false); }
     }
-    async function cancelCurrentOrder(btn) {
+    function openCancelModal() {
       if (!currentOrder) return;
-      if (!confirm('Cancel this order? If paid, refund will be processed in 24-72 hours.')) return;
+      cancelModalOrderLabel.textContent = currentOrder.orderId;
+      cancelConfirmModal.classList.remove('hidden');
+      cancelConfirmModal.classList.add('flex');
+    }
+    function closeCancelModal() {
+      cancelConfirmModal.classList.add('hidden');
+      cancelConfirmModal.classList.remove('flex');
+    }
+    async function executeCancelOrder() {
+      if (!currentOrder) return;
+      const btn = document.getElementById('confirmCancelActionBtn');
       setBtnBusy(btn, true, 'Cancelling');
       try {
         const res = await apiCall({ action: 'cancelOrder', orderId: currentOrder.orderId });
+        closeCancelModal();
         showToast(res.message, res.status === 'success' ? 'info' : 'error');
         await loadOrderById();
       } finally { setBtnBusy(btn, false); }
