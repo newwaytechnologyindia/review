@@ -86,7 +86,6 @@
   </header>
 
   <main class="max-w-7xl mx-auto px-4 sm:px-6 py-8 w-full flex-1 space-y-6">
-    <!-- Fraud / Negative Review Warning Banner -->
     <div class="p-4 sm:p-5 rounded-2xl bg-[#141110] text-[#FAF8F5] border-2 border-[#800020] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
       <div>
         <span class="text-[10px] uppercase tracking-[0.22em] text-[#C6A253] font-extrabold">Zero-Fraud Policy</span>
@@ -151,7 +150,6 @@
           </div>
         </div>
 
-        <!-- Mandatory Prepaid UPI Payment & Screenshot Box -->
         <div id="prepaidGateBox" class="p-5 rounded-2xl bg-[#F3EFE8] border-2 border-[#800020]/25 space-y-3">
           <div class="flex items-center justify-between">
             <span class="text-xs font-extrabold uppercase tracking-wider text-[#800020]">Prepaid Payment Verification Required</span>
@@ -197,7 +195,7 @@
         <div class="lg:col-span-6 luxury-card rounded-3xl p-6 space-y-4">
           <div class="flex justify-between items-start">
             <div>
-              <div class="flex gap-2 items-center">
+              <div class="flex gap-2 items-center flex-wrap">
                 <span id="ordBadgeStatus" class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-[#C6A253]/25">OPEN</span>
                 <span id="ordBillingBadge" class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-[#141110] text-[#C6A253]">PREPAID</span>
               </div>
@@ -207,12 +205,20 @@
           </div>
 
           <div id="radarBoostBox" class="p-4 rounded-2xl bg-[#F3EFE8] space-y-3">
-            <p class="text-xs font-bold">Price is not competitive? Add extra INR per review:</p>
+            <p class="text-xs font-bold">No seller locked yet? Add extra INR to re-notify all sellers (including skipped ones):</p>
             <div class="grid grid-cols-3 gap-2">
               <button onclick="boostPrice(2, this)" class="btn-press py-2 rounded-xl bg-white border border-[#800020]/30 text-xs font-bold">+ INR 2</button>
               <button onclick="boostPrice(5, this)" class="btn-press py-2 rounded-xl bg-white border border-[#800020]/30 text-xs font-bold">+ INR 5</button>
               <button onclick="boostPrice(10, this)" class="btn-press py-2 rounded-xl bg-white border border-[#800020]/30 text-xs font-bold">+ INR 10</button>
             </div>
+            <div class="pt-2 border-t border-black/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <span class="text-[11px] text-black/70">If no one accepts, cancel for a <strong>24-72 hour refund</strong>.</span>
+              <button id="cancelOrderBtn" onclick="cancelCurrentOrder(this)" class="btn-press px-4 py-2 rounded-xl bg-[#141110] text-white text-xs font-bold uppercase">Cancel Order</button>
+            </div>
+          </div>
+
+          <div id="refundNoticeBox" class="hidden p-4 rounded-2xl bg-amber-50 border border-amber-300 text-xs text-amber-950 font-semibold">
+            Order cancelled. Your refund will be processed within 24-72 hours.
           </div>
 
           <div class="p-4 rounded-2xl border border-black/15 flex items-center gap-4">
@@ -320,46 +326,26 @@
     async function submitOrder(e) {
       e.preventDefault();
       const qty = parseInt(qtyInput.value, 10);
-      if (isNaN(qty) || qty < 5) {
-        return showToast('Minimum 5 reviews required per order.', 'error');
-      }
+      if (isNaN(qty) || qty < 5) return showToast('Minimum 5 reviews required per order.', 'error');
       const isPrepaid = paymentMode.value === 'PREPAID_UPI';
       const proofFile = createProofFile.files[0];
-      if (isPrepaid && !proofFile) {
-        return showToast('Please pay via UPI and attach payment screenshot for Prepaid orders.', 'error');
-      }
+      if (isPrepaid && !proofFile) return showToast('Please pay via UPI and attach payment screenshot for Prepaid orders.', 'error');
 
-      const btn = document.getElementById('submitBtn');
-      setBtnBusy(btn, true, 'Broadcasting');
+      const btn = document.getElementById('submitBtn'); setBtnBusy(btn, true, 'Broadcasting');
       try {
         let proofB64 = '';
         if (proofFile) proofB64 = await compressImageToBase64(proofFile);
-
         const res = await apiCall({
-          action: 'createOrder',
-          customerName: custName.value.trim(),
-          customerPhone: custPhone.value.trim(),
-          platform: platform.value,
-          targetUrl: targetUrl.value.trim(),
-          quantity: qty,
-          offeredRatePerReview: parseFloat(rateSlider.value),
-          paymentMode: paymentMode.value,
-          paymentProofBase64: proofB64
+          action: 'createOrder', customerName: custName.value.trim(), customerPhone: custPhone.value.trim(),
+          platform: platform.value, targetUrl: targetUrl.value.trim(), quantity: qty,
+          offeredRatePerReview: parseFloat(rateSlider.value), paymentMode: paymentMode.value, paymentProofBase64: proofB64
         });
         if (res.status === 'success') {
           let saved = JSON.parse(localStorage.getItem('ofbuzz_buyer_orders') || '[]');
           if (!saved.includes(res.orderId)) { saved.unshift(res.orderId); localStorage.setItem('ofbuzz_buyer_orders', JSON.stringify(saved.slice(0, 6))); }
-          lookupOrderId.value = res.orderId;
-          e.target.reset();
-          qtyInput.value = 5;
-          recalcOffer();
-          togglePrepaidGate();
-          switchTab('track');
-          await loadOrderById();
-          showToast(`Live: ${res.orderId}`);
-        } else {
-          showToast(res.message || 'Failed', 'error');
-        }
+          lookupOrderId.value = res.orderId; e.target.reset(); qtyInput.value = 5; recalcOffer(); togglePrepaidGate();
+          switchTab('track'); await loadOrderById(); showToast(`Live: ${res.orderId}`);
+        } else showToast(res.message || 'Failed', 'error');
       } finally { setBtnBusy(btn, false); }
     }
     function renderSavedOrders() {
@@ -381,12 +367,11 @@
           ordBadgeStatus.textContent = currentOrder.orderStatus;
           ordBillingBadge.textContent = `${currentOrder.billingType || 'PREPAID'} | ${currentOrder.paymentStatus}`;
           radarBoostBox.classList.toggle('hidden', currentOrder.orderStatus !== 'OPEN');
+          refundNoticeBox.classList.toggle('hidden', currentOrder.orderStatus !== 'CANCELLED');
           if (currentOrder.paymentProofBase64) {
             buyerUploadedProofBox.classList.remove('hidden');
             buyerUploadedProofImg.src = currentOrder.paymentProofBase64;
-          } else {
-            buyerUploadedProofBox.classList.add('hidden');
-          }
+          } else buyerUploadedProofBox.classList.add('hidden');
           const upiUri = `upi://pay?pa=${encodeURIComponent(ADMIN_UPI)}&pn=Ofbuzz&am=${currentOrder.totalAmount}&cu=INR&tn=${encodeURIComponent(currentOrder.orderId)}`;
           dynamicUpiBtn.href = upiUri;
           dynamicQrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(upiUri)}`;
@@ -398,8 +383,21 @@
     }
     async function boostPrice(addPerReview, btn) {
       setBtnBusy(btn, true, 'Boosting');
-      try { await apiCall({ action: 'boostOrderPrice', orderId: currentOrder.orderId, addPerReview }); await loadOrderById(); showToast('Bid boosted'); }
-      finally { setBtnBusy(btn, false); }
+      try {
+        const res = await apiCall({ action: 'boostOrderPrice', orderId: currentOrder.orderId, addPerReview });
+        showToast(res.message || 'Bid boosted');
+        await loadOrderById();
+      } finally { setBtnBusy(btn, false); }
+    }
+    async function cancelCurrentOrder(btn) {
+      if (!currentOrder) return;
+      if (!confirm('Cancel this order? If paid, refund will be processed in 24-72 hours.')) return;
+      setBtnBusy(btn, true, 'Cancelling');
+      try {
+        const res = await apiCall({ action: 'cancelOrder', orderId: currentOrder.orderId });
+        showToast(res.message, res.status === 'success' ? 'info' : 'error');
+        await loadOrderById();
+      } finally { setBtnBusy(btn, false); }
     }
     async function uploadOrderProof(e) {
       const f = e.target.files[0]; if (!f || !currentOrder) return;
