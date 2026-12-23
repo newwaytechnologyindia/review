@@ -61,10 +61,10 @@
       z-index: 9999; transition: width 0.25s ease, opacity 0.3s ease; opacity: 0;
     }
     @keyframes pulseBorder {
-      0%, 100% { box-shadow: 0 0 0 0 rgba(198, 162, 83, 0.65); }
-      50% { box-shadow: 0 0 0 8px rgba(198, 162, 83, 0); }
+      0%, 100% { box-shadow: 0 0 0 0 rgba(198, 162, 83, 0.75); }
+      50% { box-shadow: 0 0 0 10px rgba(198, 162, 83, 0); }
     }
-    .alert-glow { animation: pulseBorder 1.8s infinite; }
+    .alert-glow { animation: pulseBorder 1.4s infinite; }
   </style>
 
 </head>
@@ -73,6 +73,7 @@
   <div id="topProgress" class="status-bar"></div>
   <div id="toastBox" class="fixed top-5 right-5 z-50 flex flex-col gap-2.5 max-w-sm"></div>
 
+  <!-- Payment Proof Modal -->
   <div id="proofModal" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 hidden items-center justify-center p-4" onclick="if(event.target===this)closeProofModal()">
     <div class="bg-white rounded-3xl max-w-xl w-full p-6 space-y-4 border border-[#C6A253]/40 fade-in">
       <div class="flex justify-between items-center border-b border-black/10 pb-3">
@@ -85,6 +86,7 @@
     </div>
   </div>
 
+  <!-- Manage Approved Seller Modal -->
   <div id="manageModal" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 hidden items-center justify-center p-4" onclick="if(event.target===this)closeManageModal()">
     <div class="bg-white rounded-3xl max-w-md w-full p-6 space-y-4 border border-[#C6A253]/40 fade-in">
       <div class="flex justify-between items-center border-b border-black/10 pb-3">
@@ -96,6 +98,31 @@
         <button id="mExtendBtn" onclick="extendSeller30Days()" class="btn-press w-full py-3 rounded-xl bg-emerald-700 text-white text-xs font-bold uppercase">Extend Membership (+30 Days)</button>
         <button id="mSuspendBtn" onclick="suspendSeller()" class="btn-press w-full py-3 rounded-xl bg-[#800020] text-white text-xs font-bold uppercase">Suspend / Deactivate Seller</button>
       </div>
+    </div>
+  </div>
+
+  <!-- In-Page Refund UTR / Reference Modal (Google Sites Iframe Safe - Replaces browser prompt()) -->
+  <div id="refundModal" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 hidden items-center justify-center p-4" onclick="if(event.target===this)closeRefundModal()">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 space-y-4 border-2 border-[#C6A253] fade-in">
+      <div class="flex justify-between items-center border-b border-black/10 pb-3">
+        <h3 class="serif text-2xl font-bold">Complete Buyer Refund</h3>
+        <button onclick="closeRefundModal()" class="btn-press px-3 py-1 rounded-xl bg-[#F3EFE8] text-xs font-bold">Close</button>
+      </div>
+      <div class="bg-[#FAF8F5] p-3.5 rounded-2xl border border-black/10 text-xs space-y-1">
+        <div><span class="text-black/60">Order ID:</span> <strong id="refundModalOrderId">-</strong></div>
+        <div><span class="text-black/60">Buyer:</span> <strong id="refundModalBuyer">-</strong></div>
+        <div><span class="text-black/60">Refund Amount:</span> <strong class="text-[#800020]" id="refundModalAmount">-</strong></div>
+      </div>
+      <form onsubmit="submitRefundModal(event)" class="space-y-3.5">
+        <div>
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-black/75 mb-1">Refund UTR / Transaction Reference</label>
+          <input type="text" id="refundRefInput" required placeholder="e.g. 435819204812 or UPI_REFUND_ID" class="w-full px-4 py-3 rounded-xl bg-[#FAF8F5] border border-black/20 text-sm font-semibold focus:border-[#800020] focus:outline-none" />
+        </div>
+        <div class="flex gap-2.5">
+          <button type="button" onclick="closeRefundModal()" class="btn-press flex-1 py-3 rounded-xl bg-[#F3EFE8] text-xs font-bold uppercase">Cancel</button>
+          <button id="confirmRefundBtn" type="submit" class="btn-press flex-1 py-3 rounded-xl btn-maroon text-xs font-bold uppercase">Confirm Refund</button>
+        </div>
+      </form>
     </div>
   </div>
 
@@ -198,6 +225,7 @@
     let adminPass = SafeStore.get('ofbuzz_admin_pass') || '';
     let bootData = null;
     let managedProviderId = null;
+    let refundTargetOrderId = null;
 
     function setLoadingBar(active) { const b = document.getElementById('topProgress'); b.style.opacity = active ? '1' : '0'; b.style.width = active ? '75%' : '0%'; }
     function setBtnBusy(btn, busy, label) {
@@ -260,6 +288,36 @@
       finally { setBtnBusy(btn, false); }
     }
 
+    function openRefundModal(orderId, buyerName, amount) {
+      refundTargetOrderId = orderId;
+      refundModalOrderId.textContent = orderId;
+      refundModalBuyer.textContent = buyerName;
+      refundModalAmount.textContent = `INR ${amount}`;
+      refundRefInput.value = '';
+      refundModal.classList.remove('hidden');
+      refundModal.classList.add('flex');
+      setTimeout(() => refundRefInput.focus(), 60);
+    }
+    function closeRefundModal() {
+      refundModal.classList.add('hidden');
+      refundModal.classList.remove('flex');
+      refundTargetOrderId = null;
+    }
+    async function submitRefundModal(e) {
+      e.preventDefault();
+      if (!refundTargetOrderId) return;
+      const ref = refundRefInput.value.trim();
+      if (!ref) return showToast('Enter Refund UTR / Ref', 'error');
+      const btn = document.getElementById('confirmRefundBtn');
+      setBtnBusy(btn, true, 'Saving');
+      try {
+        const r = await apiCall({ action: 'adminProcessRefund', adminPassword: adminPass, orderId: refundTargetOrderId, refundRef: ref });
+        showToast(r.message, r.status === 'success' ? 'info' : 'error');
+        closeRefundModal();
+        await loadAdminBootstrap(false);
+      } finally { setBtnBusy(btn, false); }
+    }
+
     function renderAllAdmin() {
       const orders = bootData.orders || [], providers = bootData.providers || [], payouts = bootData.payouts || [], tickets = bootData.tickets || [];
       kpiOrders.textContent = orders.length;
@@ -290,7 +348,7 @@
         <td class="p-4">${o.paymentStatus}${o.hasPaymentProof ? `<br/><button onclick="inspectOrderProof('${o.orderId}',this)" class="text-[#800020] underline font-bold">View Proof</button>` : ''}</td>
         <td class="p-4 space-y-1">
           ${o.paymentStatus!=='PAID' && o.orderStatus!=='CANCELLED' ? `<button onclick="verifyOrderPay('${o.orderId}',this)" class="btn-press px-3 py-1.5 rounded-xl bg-emerald-700 text-white font-bold block">Mark PAID</button>` : ''}
-          ${o.refundStatus==='REFUND_PENDING_24_72H' ? `<button onclick="markRefundDone('${o.orderId}',this)" class="btn-press px-3 py-1.5 rounded-xl bg-amber-700 text-white font-bold block">Complete Refund</button>` : ''}
+          ${o.refundStatus==='REFUND_PENDING_24_72H' ? `<button onclick="openRefundModal('${o.orderId}','${String(o.customerName).replace(/'/g, '')}','${o.totalAmount}')" class="btn-press px-3 py-1.5 rounded-xl bg-amber-700 text-white font-bold block">Complete Refund</button>` : ''}
         </td>
       </tr>`).join('');
 
@@ -325,11 +383,6 @@
     function closeProofModal() { proofModal.classList.add('hidden'); proofModal.classList.remove('flex'); }
     async function setProviderStatus(providerId, newStatus, btn) { setBtnBusy(btn, true, 'Saving'); try { const r = await apiCall({ action: 'updateProviderStatus', adminPassword: adminPass, providerId, newStatus }); showToast(r.message); await loadAdminBootstrap(false); } finally { setBtnBusy(btn, false); } }
     async function verifyOrderPay(orderId, btn) { setBtnBusy(btn, true, 'Saving'); try { const r = await apiCall({ action: 'adminVerifyPayment', adminPassword: adminPass, orderId, paymentStatus: 'PAID' }); showToast(r.message); await loadAdminBootstrap(false); } finally { setBtnBusy(btn, false); } }
-    async function markRefundDone(orderId, btn) {
-      const ref = prompt('Enter Refund UTR / Ref:') || 'REFUNDED_24_72H';
-      setBtnBusy(btn, true, 'Refunding');
-      try { const r = await apiCall({ action: 'adminProcessRefund', adminPassword: adminPass, orderId, refundRef: ref }); showToast(r.message); await loadAdminBootstrap(false); } finally { setBtnBusy(btn, false); }
-    }
     async function runWeeklyPayout(btn) { setBtnBusy(btn, true, 'Generating'); try { const r = await apiCall({ action: 'generateWeeklyPayouts', adminPassword: adminPass, weekRange: weekLabelInput.value.trim() }); showToast(r.message); await loadAdminBootstrap(false); } finally { setBtnBusy(btn, false); } }
     async function sendTicketReply(ticketId, btn) { setBtnBusy(btn, true, 'Sending'); try { const r = await apiCall({ action: 'replyTicket', adminPassword: adminPass, ticketId, adminReply: document.getElementById('treply_'+ticketId).value.trim(), status: 'RESOLVED' }); showToast(r.message); await loadAdminBootstrap(false); } finally { setBtnBusy(btn, false); } }
     async function runChatCleanup(btn) { setBtnBusy(btn, true, 'Purging'); try { const r = await apiCall({ action: 'cleanupCompletedChats' }); showToast(`Purged ${r.deleted} disappearing messages`); } finally { setBtnBusy(btn, false); } }
