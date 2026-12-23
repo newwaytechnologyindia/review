@@ -12,7 +12,6 @@
       --cream: #FAF8F5;
       --ivory: #F3EFE8;
       --maroon: #800020;
-      --maroon-deep: #4E0013;
       --obsidian: #141110;
       --gold: #C6A253;
     }
@@ -25,10 +24,7 @@
     }
     .serif { font-family: 'Cormorant Garamond', serif; }
     .ambient-grid {
-      position: fixed;
-      inset: 0;
-      z-index: -1;
-      pointer-events: none;
+      position: fixed; inset: 0; z-index: -1; pointer-events: none;
       background-image:
         radial-gradient(circle at 12% 14%, rgba(198, 162, 83, 0.16), transparent 36%),
         radial-gradient(circle at 88% 85%, rgba(128, 0, 32, 0.12), transparent 40%),
@@ -37,83 +33,32 @@
       background-size: 100% 100%, 100% 100%, 44px 44px, 44px 44px;
     }
     .luxury-card {
-      background: rgba(255, 255, 255, 0.94);
+      background: rgba(255, 255, 255, 0.95);
       backdrop-filter: blur(16px);
       border: 1px solid rgba(128, 0, 32, 0.14);
       box-shadow: 0 24px 60px -20px rgba(20, 17, 16, 0.10);
-      transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s ease, border-color 0.25s ease;
-    }
-    .luxury-card:hover {
-      border-color: rgba(198, 162, 83, 0.45);
     }
     .btn-press {
-      transition: transform 0.14s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease, filter 0.2s ease;
-      cursor: pointer;
-      user-select: none;
+      transition: transform 0.14s cubic-bezier(0.16, 1, 0.3, 1), filter 0.2s ease;
+      cursor: pointer; user-select: none;
     }
-    .btn-press:hover:not(:disabled) {
-      transform: translateY(-2px);
-      filter: brightness(1.06);
-    }
-    .btn-press:active:not(:disabled) {
-      transform: scale(0.95) translateY(0);
-    }
-    .btn-press:disabled {
-      opacity: 0.65;
-      cursor: not-allowed;
-    }
-    .btn-maroon {
-      background: linear-gradient(135deg, #8A0022, #4A0012);
-      color: #FAF8F5;
-      box-shadow: 0 10px 24px -8px rgba(128, 0, 32, 0.5);
-    }
-    .btn-gold {
-      background: linear-gradient(135deg, #D5B46A, #A88332);
-      color: #141110;
-      box-shadow: 0 10px 22px -8px rgba(168, 131, 50, 0.45);
-    }
+    .btn-press:hover:not(:disabled) { transform: translateY(-2px); filter: brightness(1.06); }
+    .btn-press:active:not(:disabled) { transform: scale(0.95); }
+    .btn-press:disabled { opacity: 0.65; cursor: not-allowed; }
+    .btn-maroon { background: linear-gradient(135deg, #8A0022, #4A0012); color: #FAF8F5; }
+    .btn-gold { background: linear-gradient(135deg, #D5B46A, #A88332); color: #141110; }
     .spinner {
-      width: 15px;
-      height: 15px;
-      border: 2.5px solid currentColor;
-      border-right-color: transparent;
-      border-radius: 9999px;
-      display: inline-block;
-      animation: spin 0.65s linear infinite;
+      width: 14px; height: 14px; border: 2.5px solid currentColor;
+      border-right-color: transparent; border-radius: 9999px;
+      display: inline-block; animation: spin 0.65s linear infinite;
     }
     @keyframes spin { to { transform: rotate(360deg); } }
-    .fade-in {
-      animation: fadeIn 0.42s cubic-bezier(0.16, 1, 0.3, 1) both;
-    }
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(10px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-    .radar-dot {
-      position: relative;
-    }
-    .radar-dot::after {
-      content: '';
-      position: absolute;
-      inset: -5px;
-      border-radius: 9999px;
-      border: 2px solid #800020;
-      animation: radarPing 1.8s infinite;
-    }
-    @keyframes radarPing {
-      0% { transform: scale(0.8); opacity: 0.9; }
-      100% { transform: scale(1.9); opacity: 0; }
-    }
+    .fade-in { animation: fadeIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) both; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
     .status-bar {
-      position: fixed;
-      top: 0;
-      left: 0;
-      height: 3px;
-      width: 0%;
+      position: fixed; top: 0; left: 0; height: 3px; width: 0%;
       background: linear-gradient(90deg, #C6A253, #800020, #C6A253);
-      z-index: 9999;
-      transition: width 0.25s ease, opacity 0.3s ease;
-      opacity: 0;
+      z-index: 9999; transition: width 0.25s ease, opacity 0.3s ease; opacity: 0;
     }
   </style>
 
@@ -123,7 +68,7 @@
   <div id="topProgress" class="status-bar"></div>
   <div id="toastBox" class="fixed top-5 right-5 z-50 flex flex-col gap-2.5 max-w-sm"></div>
 
-  <header class="sticky top-0 z-30 bg-[#FAF8F5]/90 backdrop-blur-md border-b border-[#800020]/10">
+  <header class="sticky top-0 z-30 bg-[#FAF8F5]/92 backdrop-blur-md border-b border-[#800020]/10">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 h-20 flex items-center justify-between">
       <div class="flex items-center gap-3.5">
         <img src="https://i.pinimg.com/736x/98/0a/b3/980ab3aefe9b8da68321b1576bae328a.jpg" alt="Ofbuzz" class="h-11 w-11 rounded-xl border border-[#C6A253] object-cover" />
@@ -134,21 +79,29 @@
       </div>
       <div class="flex items-center gap-2.5">
         <button onclick="switchTab('create')" class="btn-press px-4 py-2 rounded-xl bg-[#F3EFE8] text-xs font-bold">New Order</button>
-        <button onclick="switchTab('track')" class="btn-press btn-maroon px-4 py-2 rounded-xl text-xs font-bold">Radar & Chat</button>
+        <button onclick="switchTab('track')" class="btn-press btn-maroon px-4 py-2 rounded-xl text-xs font-bold">Search & Chat</button>
         <a href="weserve.html" class="btn-press hidden sm:inline-block px-4 py-2 rounded-xl border border-[#141110]/20 text-xs font-bold">Seller Desk</a>
       </div>
     </div>
   </header>
 
-  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-10 w-full flex-1 space-y-8">
-    <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-[#800020]/10 pb-6">
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-8 w-full flex-1 space-y-6">
+    <!-- Fraud / Negative Review Warning Banner -->
+    <div class="p-4 sm:p-5 rounded-2xl bg-[#141110] text-[#FAF8F5] border-2 border-[#800020] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
       <div>
-        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#800020]/10 text-[#800020] text-[11px] font-bold mb-3">
-          <span class="radar-dot h-2 w-2 rounded-full bg-[#800020]"></span> LIVE P2P BROADCAST
-        </div>
+        <span class="text-[10px] uppercase tracking-[0.22em] text-[#C6A253] font-extrabold">Zero-Fraud Policy</span>
+        <p class="text-xs sm:text-sm font-semibold mt-0.5">
+          Warning: Any fraud, chargeback, or non-payment will result in an equal number of negative reviews being posted against your listing/profile.
+        </p>
+      </div>
+      <span class="px-3 py-1 rounded-full bg-[#800020] text-[10px] font-bold uppercase shrink-0">1:1 Counter Rule</span>
+    </div>
+
+    <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-[#800020]/10 pb-5">
+      <div>
         <h1 class="serif text-4xl sm:text-5xl font-bold">Verified Reviews on Demand.</h1>
       </div>
-      <div class="bg-[#F3EFE8] px-5 py-3.5 rounded-2xl border border-[#C6A253]/40 text-right">
+      <div class="bg-[#F3EFE8] px-5 py-3 rounded-2xl border border-[#C6A253]/40 text-right">
         <span class="text-[10px] uppercase tracking-wider text-black/60 block">Admin Base Rate</span>
         <span id="displayBaseRate" class="text-xl font-extrabold text-[#800020]">INR 5.00 / rev</span>
       </div>
@@ -180,44 +133,53 @@
             <input type="range" id="rateSlider" step="0.25" oninput="recalcOffer()" class="w-full accent-[#800020]" />
           </div>
         </div>
-        <div class="flex items-center justify-between bg-[#141110] text-white px-6 py-4 rounded-2xl">
-          <span class="text-xs uppercase tracking-widest text-[#C6A253]">Total Payable</span>
-          <span id="totalPayableDisplay" class="text-2xl font-extrabold">INR 50.00</span>
+        <div class="grid sm:grid-cols-2 gap-4">
+          <select id="paymentMode" class="px-4 py-3 rounded-xl bg-[#FAF8F5] border border-black/15 text-sm font-semibold">
+            <option value="PREPAID_UPI">PREPAID - Dynamic UPI (ofbuzz@ptsbi)</option>
+            <option value="POSTPAID_CHAT">POSTPAID - Settle via Order Chat</option>
+          </select>
+          <div class="flex items-center justify-between bg-[#141110] text-white px-5 py-3 rounded-xl">
+            <span class="text-[10px] uppercase tracking-widest text-[#C6A253]">Total</span>
+            <span id="totalPayableDisplay" class="text-xl font-extrabold">INR 50.00</span>
+          </div>
         </div>
         <button id="submitBtn" type="submit" class="btn-press w-full btn-maroon py-4 rounded-2xl text-xs font-bold uppercase tracking-widest">Broadcast to Sellers</button>
       </form>
 
       <div class="lg:col-span-5 luxury-card rounded-3xl p-7 space-y-4">
-        <h3 class="serif text-2xl font-bold">How It Works</h3>
-        <p class="text-xs text-black/70 leading-relaxed">Offer up to 25% below base rate. If no seller locks your order, boost with +INR 2, +INR 5, or +INR 10 on the Radar tab. Pay via dynamic UPI <strong>ofbuzz@ptsbi</strong> or coordinate in Order Chat.</p>
-        <div class="pt-4 border-t border-black/10">
-          <h4 class="font-bold text-sm mb-2">Support Ticket (hello@ofbuzztechnology.in)</h4>
-          <form onsubmit="submitSupportTicket(event)" class="space-y-2.5">
-            <input type="text" id="tktName" required placeholder="Your Name" class="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF8F5] border border-black/15 text-xs" />
-            <input type="email" id="tktEmail" required placeholder="Email" class="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF8F5] border border-black/15 text-xs" />
-            <input type="text" id="tktSubject" required placeholder="Subject / Order ID" class="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF8F5] border border-black/15 text-xs" />
-            <textarea id="tktDesc" rows="2" required placeholder="Issue details" class="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF8F5] border border-black/15 text-xs"></textarea>
-            <button type="submit" class="btn-press btn-gold w-full py-2.5 rounded-xl text-xs font-bold uppercase">Raise Ticket</button>
-          </form>
-        </div>
+        <h3 class="serif text-2xl font-bold">Case / Support Desk</h3>
+        <p class="text-xs text-black/70">Emails to <strong>hello@ofbuzztechnology.in</strong> are sent only when a formal case is raised below.</p>
+        <form onsubmit="submitSupportTicket(event)" class="space-y-2.5">
+          <input type="text" id="tktName" required placeholder="Your Name" class="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF8F5] border border-black/15 text-xs" />
+          <input type="email" id="tktEmail" required placeholder="Email" class="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF8F5] border border-black/15 text-xs" />
+          <input type="text" id="tktSubject" required placeholder="Case Subject / Order ID" class="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF8F5] border border-black/15 text-xs" />
+          <textarea id="tktDesc" rows="3" required placeholder="Describe your case" class="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF8F5] border border-black/15 text-xs"></textarea>
+          <button type="submit" class="btn-press btn-gold w-full py-2.5 rounded-xl text-xs font-bold uppercase">Raise Case</button>
+        </form>
       </div>
     </div>
 
     <div id="tab-track" class="hidden space-y-6 fade-in">
       <div class="luxury-card rounded-3xl p-5 flex flex-wrap gap-3 items-center">
-        <input type="text" id="lookupOrderId" placeholder="ORD-XXXXXX" class="px-4 py-2.5 rounded-xl bg-[#FAF8F5] border border-black/20 text-sm font-bold uppercase" />
-        <button onclick="loadOrderById()" class="btn-press btn-maroon px-5 py-2.5 rounded-xl text-xs font-bold uppercase">Track Order</button>
+        <input type="text" id="lookupOrderId" placeholder="Enter Order ID (ORD-XXXXXX)" class="px-4 py-2.5 rounded-xl bg-[#FAF8F5] border border-black/20 text-sm font-bold uppercase" />
+        <button id="searchOrderBtn" onclick="loadOrderById()" class="btn-press btn-maroon px-6 py-2.5 rounded-xl text-xs font-bold uppercase">Search Status</button>
         <div id="recentOrdersBar" class="flex flex-wrap gap-2"></div>
       </div>
 
       <div id="activeOrderWorkspace" class="hidden grid lg:grid-cols-12 gap-6">
         <div class="lg:col-span-6 luxury-card rounded-3xl p-6 space-y-4">
           <div class="flex justify-between items-start">
-            <div><span id="ordBadgeStatus" class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-[#C6A253]/25">OPEN</span><h3 id="ordTitle" class="serif text-2xl font-bold mt-1">ORD</h3></div>
+            <div>
+              <div class="flex gap-2 items-center">
+                <span id="ordBadgeStatus" class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-[#C6A253]/25">OPEN</span>
+                <span id="ordBillingBadge" class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-[#141110] text-[#C6A253]">PREPAID</span>
+              </div>
+              <h3 id="ordTitle" class="serif text-2xl font-bold mt-1">ORD</h3>
+            </div>
             <div class="text-right"><span id="ordTotalAmt" class="text-2xl font-extrabold text-[#800020] block">INR 0</span><span id="ordRateInfo" class="text-xs text-black/60"></span></div>
           </div>
           <div id="radarBoostBox" class="p-4 rounded-2xl bg-[#F3EFE8] space-y-3">
-            <p class="text-xs font-bold">Need faster seller pickup? Add surge per review:</p>
+            <p class="text-xs font-bold">Price is not competitive? Add extra INR per review:</p>
             <div class="grid grid-cols-3 gap-2">
               <button onclick="boostPrice(2, this)" class="btn-press py-2 rounded-xl bg-white border border-[#800020]/30 text-xs font-bold">+ INR 2</button>
               <button onclick="boostPrice(5, this)" class="btn-press py-2 rounded-xl bg-white border border-[#800020]/30 text-xs font-bold">+ INR 5</button>
@@ -234,7 +196,10 @@
         </div>
 
         <div class="lg:col-span-6 luxury-card rounded-3xl p-6 flex flex-col h-[500px]">
-          <h3 class="serif text-xl font-bold border-b border-black/10 pb-3">Live Order Chat</h3>
+          <div class="flex justify-between items-center border-b border-black/10 pb-3">
+            <h3 class="serif text-xl font-bold">Live Order Chat</h3>
+            <span class="text-[10px] text-black/55">Auto-deletes 24h after completion</span>
+          </div>
           <div id="chatMessages" class="flex-1 overflow-y-auto py-4 space-y-2.5"></div>
           <form onsubmit="sendChatMessage(event)" class="pt-3 border-t border-black/10 flex gap-2">
             <input type="text" id="chatInput" required placeholder="Type message..." class="flex-1 px-4 py-2.5 rounded-xl bg-[#FAF8F5] border border-black/15 text-sm" />
@@ -250,6 +215,8 @@
     const ADMIN_UPI = "ofbuzz@ptsbi";
     let appSettings = { base_rate_per_review: 5, max_discount_percent: 25, admin_upi_id: ADMIN_UPI };
     let currentOrder = null;
+    let lastMsgCount = -1;
+    let chatTimer = null;
 
     function setLoadingBar(active) { const b = document.getElementById('topProgress'); b.style.opacity = active ? '1' : '0'; b.style.width = active ? '75%' : '0%'; }
     function setBtnBusy(btn, busy, label) {
@@ -291,7 +258,7 @@
       e.preventDefault();
       const btn = document.getElementById('submitBtn'); setBtnBusy(btn, true, 'Broadcasting');
       try {
-        const res = await apiCall({ action: 'createOrder', customerName: custName.value.trim(), customerPhone: custPhone.value.trim(), platform: platform.value, targetUrl: targetUrl.value.trim(), quantity: parseInt(qtyInput.value, 10), offeredRatePerReview: parseFloat(rateSlider.value) });
+        const res = await apiCall({ action: 'createOrder', customerName: custName.value.trim(), customerPhone: custPhone.value.trim(), platform: platform.value, targetUrl: targetUrl.value.trim(), quantity: parseInt(qtyInput.value, 10), offeredRatePerReview: parseFloat(rateSlider.value), paymentMode: paymentMode.value });
         if (res.status === 'success') {
           let saved = JSON.parse(localStorage.getItem('ofbuzz_buyer_orders') || '[]');
           if (!saved.includes(res.orderId)) { saved.unshift(res.orderId); localStorage.setItem('ofbuzz_buyer_orders', JSON.stringify(saved.slice(0, 6))); }
@@ -305,21 +272,27 @@
     }
     async function loadOrderById() {
       const oid = lookupOrderId.value.trim().toUpperCase(); if (!oid) return;
-      const r = await fetch(`${API_URL}?action=getOrders&role=customer&orderId=${encodeURIComponent(oid)}`);
-      const d = await r.json();
-      if (d.status === 'success' && d.orders.length) {
-        currentOrder = d.orders[0];
-        activeOrderWorkspace.classList.remove('hidden');
-        ordTitle.textContent = `${currentOrder.orderId} (${currentOrder.platform})`;
-        ordTotalAmt.textContent = `INR ${currentOrder.totalAmount}`;
-        ordRateInfo.textContent = `${currentOrder.quantity} @ INR ${currentOrder.offeredRatePerReview}`;
-        ordBadgeStatus.textContent = currentOrder.orderStatus;
-        radarBoostBox.classList.toggle('hidden', currentOrder.orderStatus !== 'OPEN');
-        const upiUri = `upi://pay?pa=${encodeURIComponent(ADMIN_UPI)}&pn=Ofbuzz&am=${currentOrder.totalAmount}&cu=INR&tn=${encodeURIComponent(currentOrder.orderId)}`;
-        dynamicUpiBtn.href = upiUri;
-        dynamicQrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(upiUri)}`;
-        fetchChat();
-      } else showToast('Order not found', 'error');
+      const btn = document.getElementById('searchOrderBtn'); setBtnBusy(btn, true, 'Searching');
+      try {
+        const r = await fetch(`${API_URL}?action=getOrders&role=customer&orderId=${encodeURIComponent(oid)}`);
+        const d = await r.json();
+        if (d.status === 'success' && d.orders.length) {
+          currentOrder = d.orders[0]; lastMsgCount = -1;
+          activeOrderWorkspace.classList.remove('hidden');
+          ordTitle.textContent = `${currentOrder.orderId} (${currentOrder.platform})`;
+          ordTotalAmt.textContent = `INR ${currentOrder.totalAmount}`;
+          ordRateInfo.textContent = `${currentOrder.quantity} @ INR ${currentOrder.offeredRatePerReview}`;
+          ordBadgeStatus.textContent = currentOrder.orderStatus;
+          ordBillingBadge.textContent = currentOrder.billingType || 'PREPAID';
+          radarBoostBox.classList.toggle('hidden', currentOrder.orderStatus !== 'OPEN');
+          const upiUri = `upi://pay?pa=${encodeURIComponent(ADMIN_UPI)}&pn=Ofbuzz&am=${currentOrder.totalAmount}&cu=INR&tn=${encodeURIComponent(currentOrder.orderId)}`;
+          dynamicUpiBtn.href = upiUri;
+          dynamicQrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(upiUri)}`;
+          await fetchChat();
+          if (chatTimer) clearInterval(chatTimer);
+          chatTimer = setInterval(fetchChat, 2500);
+        } else showToast('Order not found', 'error');
+      } finally { setBtnBusy(btn, false); }
     }
     async function boostPrice(addPerReview, btn) {
       setBtnBusy(btn, true, 'Boosting');
@@ -330,7 +303,7 @@
       const f = e.target.files[0]; if (!f || !currentOrder) return;
       const reader = new FileReader();
       reader.onload = async () => {
-        await apiCall({ action: 'submitOrderPayment', orderId: currentOrder.orderId, paymentProofBase64: reader.result });
+        await apiCall({ action: 'submitOrderPayment', orderId: currentOrder.orderId, paymentMode: currentOrder.paymentMode, paymentProofBase64: reader.result });
         showToast('Proof uploaded'); loadOrderById();
       };
       reader.readAsDataURL(f);
@@ -339,12 +312,23 @@
       if (!currentOrder) return;
       const r = await fetch(`${API_URL}?action=getMessages&orderId=${encodeURIComponent(currentOrder.orderId)}`);
       const d = await r.json();
-      chatMessages.innerHTML = (d.messages || []).map(m => `<div class="p-3 rounded-2xl text-xs ${m.senderRole==='buyer'?'bg-[#800020] text-white ml-auto max-w-[80%]':'bg-[#F3EFE8] max-w-[80%]'}"><b>${m.senderName}:</b> ${m.message}</div>`).join('');
+      const msgs = d.messages || [];
+      if (msgs.length === lastMsgCount) return;
+      lastMsgCount = msgs.length;
+      chatMessages.innerHTML = msgs.map(m => `<div class="p-3 rounded-2xl text-xs fade-in ${m.senderRole==='buyer'?'bg-[#800020] text-white ml-auto max-w-[80%]':'bg-[#F3EFE8] max-w-[80%]'}"><b>${m.senderName}:</b> ${m.message}</div>`).join('');
+      chatMessages.scrollTop = chatMessages.scrollHeight;
     }
     async function sendChatMessage(e) {
       e.preventDefault();
-      await apiCall({ action: 'sendMessage', orderId: currentOrder.orderId, senderRole: 'buyer', senderId: currentOrder.orderId, senderName: currentOrder.customerName, message: chatInput.value.trim() });
-      chatInput.value = ''; fetchChat();
+      if (!currentOrder) return;
+      const text = chatInput.value.trim(); if (!text) return;
+      const tempId = 'tmp-' + Date.now();
+      chatMessages.insertAdjacentHTML('beforeend', `<div id="${tempId}" class="p-3 rounded-2xl text-xs bg-[#800020]/70 text-white ml-auto max-w-[80%]"><b>${currentOrder.customerName}:</b> ${text}</div>`);
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+      chatInput.value = '';
+      await apiCall({ action: 'sendMessage', orderId: currentOrder.orderId, senderRole: 'buyer', senderId: currentOrder.orderId, senderName: currentOrder.customerName, message: text });
+      lastMsgCount = -1;
+      fetchChat();
     }
     async function submitSupportTicket(e) {
       e.preventDefault();
