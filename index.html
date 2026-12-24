@@ -88,7 +88,7 @@
       <div class="bg-[#F3EFE8] px-5 py-3 rounded-2xl border border-[#C6A253]/40 text-right flex items-center gap-4">
         <div>
           <span class="text-[10px] uppercase tracking-wider text-black/60 block">Live Base Rate</span>
-          <span id="displayBaseRate" class="text-xl font-extrabold text-[#800020]">INR 5.00 / rev</span>
+          <span id="displayBaseRate" class="text-xl font-extrabold text-[#800020]"><span class="spinner mr-1.5 align-middle"></span>Syncing rate...</span>
         </div>
         <button id="refreshRateBtn" type="button" onclick="syncLiveSettings(true, this)" class="btn-press px-3 py-1.5 rounded-xl bg-white border border-[#800020]/25 text-[11px] font-bold text-[#800020]">Sync Rate</button>
       </div>
@@ -122,7 +122,7 @@
             <input type="number" id="qtyInput" min="5" value="5" oninput="recalcOffer()" class="w-full px-4 py-2.5 rounded-xl bg-white border border-black/15 font-bold" />
           </div>
           <div>
-            <div class="flex justify-between text-[11px] font-bold mb-1"><span id="discountBadge">Standard Rate</span><span id="currentRateLabel">INR 5.00</span></div>
+            <div class="flex justify-between text-[11px] font-bold mb-1"><span id="discountBadge">Standard Rate</span><span id="currentRateLabel">Syncing...</span></div>
             <input type="range" id="rateSlider" step="0.25" oninput="recalcOffer()" class="w-full accent-[#800020]" />
           </div>
         </div>
@@ -134,7 +134,7 @@
           </select>
           <div class="flex items-center justify-between bg-[#141110] text-white px-5 py-3 rounded-xl">
             <span class="text-[10px] uppercase tracking-widest text-[#C6A253]">Total Payable</span>
-            <span id="totalPayableDisplay" class="text-xl font-extrabold">INR 25.00</span>
+            <span id="totalPayableDisplay" class="text-xl font-extrabold">Syncing...</span>
           </div>
         </div>
 
@@ -272,7 +272,8 @@
 
     const API_URL = "https://script.google.com/macros/s/AKfycbyiZ_LpslHCrajsiGpgKs4sVqkANtYoGFN4nbtF2D1KMXypoiA7gf5hEyBJFrsvd0HS/exec";
     const ADMIN_UPI = "ofbuzz@ptsbi";
-    let appSettings = { base_rate_per_review: 5, max_discount_percent: 25, admin_upi_id: ADMIN_UPI, min_review_quantity: 5 };
+    let appSettings = { base_rate_per_review: null, max_discount_percent: 25, admin_upi_id: ADMIN_UPI, min_review_quantity: 5 };
+    let _settingsLoaded = false;
     let currentOrder = null;
     let lastMsgCount = -1;
     let chatTimer = null;
@@ -346,16 +347,28 @@
 
     async function syncLiveSettings(forceResetSlider = false, btn = null) {
       if (btn) setBtnBusy(btn, true, 'Syncing');
+      if (!_settingsLoaded) displayBaseRate.innerHTML = `<span class="spinner mr-1.5 align-middle"></span>Syncing rate...`;
+      let ok = false;
       try {
         const r = await fetch(`${API_URL}?action=getSettings&nocache=1&_t=${Date.now()}`, { cache: 'no-store' });
         const d = await r.json();
-        if (d.status === 'success' && d.settings) appSettings = d.settings;
+        if (d.status === 'success' && d.settings && d.settings.base_rate_per_review !== undefined) {
+          appSettings = d.settings;
+          _settingsLoaded = true;
+          ok = true;
+        }
       } catch (e) {
         if (btn) showToast('Rate sync failed', 'error');
       } finally {
         if (btn) setBtnBusy(btn, false);
       }
-      const base = parseFloat(appSettings.base_rate_per_review || 5);
+      if (!_settingsLoaded) {
+        displayBaseRate.textContent = 'Rate unavailable - tap Sync Rate';
+        currentRateLabel.textContent = 'Pending sync';
+        totalPayableDisplay.textContent = 'Pending sync';
+        return;
+      }
+      const base = parseFloat(appSettings.base_rate_per_review);
       const disc = parseFloat(appSettings.max_discount_percent || 25);
       const minQty = parseInt(appSettings.min_review_quantity || 5, 10);
       qtyInput.min = minQty;
@@ -368,7 +381,7 @@
         _lastBaseRate = base;
       }
       recalcOffer();
-      if (btn) showToast(`Rate synced: INR ${base.toFixed(2)} / rev`, 'info', 2500);
+      if (btn && ok) showToast(`Rate synced: INR ${base.toFixed(2)} / rev`, 'info', 2500);
     }
 
     async function initApp() {
@@ -380,7 +393,12 @@
     }
 
     function recalcOffer() {
-      const base = parseFloat(appSettings.base_rate_per_review || 5);
+      if (!_settingsLoaded || appSettings.base_rate_per_review === null) {
+        currentRateLabel.textContent = 'Syncing...';
+        totalPayableDisplay.textContent = 'Syncing...';
+        return;
+      }
+      const base = parseFloat(appSettings.base_rate_per_review);
       const rate = parseFloat(rateSlider.value || base);
       const qty = Math.max(5, parseInt(qtyInput.value || 5, 10));
       const total = (rate * qty).toFixed(2);
@@ -393,6 +411,7 @@
     }
     async function submitOrder(e) {
       e.preventDefault();
+      if (!_settingsLoaded || appSettings.base_rate_per_review === null) return showToast('Please wait, syncing live rate from database...', 'error');
       const qty = parseInt(qtyInput.value, 10);
       if (isNaN(qty) || qty < 5) return showToast('Minimum 5 reviews required per order.', 'error');
       const isPrepaid = paymentMode.value === 'PREPAID_UPI';
