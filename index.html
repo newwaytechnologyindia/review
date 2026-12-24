@@ -4,24 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Ofbuzz Review Trader | Verified P2P Review Exchange</title>
-  
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
-    :root {
-      --cream: #FAF8F5;
-      --ivory: #F3EFE8;
-      --maroon: #800020;
-      --obsidian: #141110;
-      --gold: #C6A253;
-    }
+    :root { --cream: #FAF8F5; --ivory: #F3EFE8; --maroon: #800020; --obsidian: #141110; --gold: #C6A253; }
     * { box-sizing: border-box; }
-    body {
-      background-color: var(--cream);
-      color: var(--obsidian);
-      font-family: 'Plus Jakarta Sans', sans-serif;
-      overflow-x: hidden;
-    }
+    body { background-color: var(--cream); color: var(--obsidian); font-family: 'Plus Jakarta Sans', sans-serif; overflow-x: hidden; }
     .serif { font-family: 'Cormorant Garamond', serif; }
     .ambient-grid {
       position: fixed; inset: 0; z-index: -1; pointer-events: none;
@@ -32,48 +20,25 @@
         linear-gradient(to bottom, rgba(24, 20, 19, 0.03) 1px, transparent 1px);
       background-size: 100% 100%, 100% 100%, 44px 44px, 44px 44px;
     }
-    .luxury-card {
-      background: rgba(255, 255, 255, 0.96);
-      backdrop-filter: blur(16px);
-      border: 1px solid rgba(128, 0, 32, 0.14);
-      box-shadow: 0 24px 60px -20px rgba(20, 17, 16, 0.10);
-    }
-    .btn-press {
-      transition: transform 0.14s cubic-bezier(0.16, 1, 0.3, 1), filter 0.2s ease;
-      cursor: pointer; user-select: none;
-    }
+    .luxury-card { background: rgba(255, 255, 255, 0.96); backdrop-filter: blur(16px); border: 1px solid rgba(128, 0, 32, 0.14); box-shadow: 0 24px 60px -20px rgba(20, 17, 16, 0.10); }
+    .btn-press { transition: transform 0.14s cubic-bezier(0.16, 1, 0.3, 1), filter 0.2s ease; cursor: pointer; user-select: none; }
     .btn-press:hover:not(:disabled) { transform: translateY(-2px); filter: brightness(1.06); }
     .btn-press:active:not(:disabled) { transform: scale(0.95); }
     .btn-press:disabled { opacity: 0.65; cursor: not-allowed; }
     .btn-maroon { background: linear-gradient(135deg, #8A0022, #4A0012); color: #FAF8F5; }
     .btn-gold { background: linear-gradient(135deg, #D5B46A, #A88332); color: #141110; }
-    .spinner {
-      width: 14px; height: 14px; border: 2.5px solid currentColor;
-      border-right-color: transparent; border-radius: 9999px;
-      display: inline-block; animation: spin 0.65s linear infinite;
-    }
+    .spinner { width: 14px; height: 14px; border: 2.5px solid currentColor; border-right-color: transparent; border-radius: 9999px; display: inline-block; animation: spin 0.65s linear infinite; }
     @keyframes spin { to { transform: rotate(360deg); } }
     .fade-in { animation: fadeIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) both; }
     @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
-    .status-bar {
-      position: fixed; top: 0; left: 0; height: 3px; width: 0%;
-      background: linear-gradient(90deg, #C6A253, #800020, #C6A253);
-      z-index: 9999; transition: width 0.25s ease, opacity 0.3s ease; opacity: 0;
-    }
-    @keyframes pulseBorder {
-      0%, 100% { box-shadow: 0 0 0 0 rgba(198, 162, 83, 0.75); }
-      50% { box-shadow: 0 0 0 10px rgba(198, 162, 83, 0); }
-    }
-    .alert-glow { animation: pulseBorder 1.4s infinite; }
+    .status-bar { position: fixed; top: 0; left: 0; height: 3px; width: 0%; background: linear-gradient(90deg, #C6A253, #800020, #C6A253); z-index: 9999; transition: width 0.25s ease, opacity 0.3s ease; opacity: 0; }
   </style>
-
 </head>
 <body class="min-h-screen flex flex-col">
   <div class="ambient-grid"></div>
   <div id="topProgress" class="status-bar"></div>
   <div id="toastBox" class="fixed top-5 right-5 z-50 flex flex-col gap-2.5 max-w-sm"></div>
 
-  <!-- In-Page Cancel Order Modal -->
   <div id="cancelConfirmModal" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 hidden items-center justify-center p-4" onclick="if(event.target===this)closeCancelModal()">
     <div class="bg-white rounded-3xl max-w-md w-full p-6 space-y-4 border border-[#C6A253]/50 fade-in">
       <div class="flex justify-between items-center border-b border-black/10 pb-3">
@@ -119,12 +84,13 @@
     </div>
 
     <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-[#800020]/10 pb-5">
-      <div>
-        <h1 class="serif text-4xl sm:text-5xl font-bold">Verified Reviews on Demand.</h1>
-      </div>
-      <div class="bg-[#F3EFE8] px-5 py-3 rounded-2xl border border-[#C6A253]/40 text-right">
-        <span class="text-[10px] uppercase tracking-wider text-black/60 block">Admin Base Rate</span>
-        <span id="displayBaseRate" class="text-xl font-extrabold text-[#800020]">INR 5.00 / rev</span>
+      <div><h1 class="serif text-4xl sm:text-5xl font-bold">Verified Reviews on Demand.</h1></div>
+      <div class="bg-[#F3EFE8] px-5 py-3 rounded-2xl border border-[#C6A253]/40 text-right flex items-center gap-4">
+        <div>
+          <span class="text-[10px] uppercase tracking-wider text-black/60 block">Live Base Rate</span>
+          <span id="displayBaseRate" class="text-xl font-extrabold text-[#800020]">INR 5.00 / rev</span>
+        </div>
+        <button id="refreshRateBtn" type="button" onclick="syncLiveSettings(true, this)" class="btn-press px-3 py-1.5 rounded-xl bg-white border border-[#800020]/25 text-[11px] font-bold text-[#800020]">Sync Rate</button>
       </div>
     </div>
 
@@ -267,16 +233,12 @@
             </div>
             <span class="text-[10px] font-semibold text-[#800020] bg-[#800020]/10 px-2.5 py-1 rounded-full">Disappearing (24h)</span>
           </div>
-
           <div id="chatMessages" class="flex-1 overflow-y-auto py-4 space-y-2.5"></div>
-
-          <!-- Quick Customer Replies -->
           <div class="flex flex-wrap gap-1.5 pb-2.5">
             <button type="button" onclick="sendQuickCustomerMsg('Please start the reviews on the shared link.')" class="btn-press px-2.5 py-1 rounded-lg bg-[#F3EFE8] text-[11px] font-semibold">Start reviews</button>
             <button type="button" onclick="sendQuickCustomerMsg('Payment proof uploaded, please confirm.')" class="btn-press px-2.5 py-1 rounded-lg bg-[#F3EFE8] text-[11px] font-semibold">Proof uploaded</button>
             <button type="button" onclick="sendQuickCustomerMsg('Please share live status update.')" class="btn-press px-2.5 py-1 rounded-lg bg-[#F3EFE8] text-[11px] font-semibold">Status update?</button>
           </div>
-
           <form onsubmit="sendChatMessage(event)" class="pt-3 border-t border-black/10 flex gap-2">
             <input type="text" id="chatInput" required placeholder="Message Agent as Customer..." class="flex-1 px-4 py-2.5 rounded-xl bg-[#FAF8F5] border border-black/15 text-sm" />
             <button type="submit" class="btn-press btn-maroon px-5 py-2.5 rounded-xl text-xs font-bold">Send</button>
@@ -287,27 +249,26 @@
   </main>
 
   <script>
-    
-  const SafeStore = (() => {
-    const mem = {};
-    return {
-      get(k) {
-        try { const v = window.localStorage.getItem(k); if (v !== null) return v; } catch (e) {}
-        try { const v = window.sessionStorage.getItem(k); if (v !== null) return v; } catch (e) {}
-        return Object.prototype.hasOwnProperty.call(mem, k) ? mem[k] : null;
-      },
-      set(k, v) {
-        mem[k] = String(v);
-        try { window.localStorage.setItem(k, String(v)); } catch (e) {}
-        try { window.sessionStorage.setItem(k, String(v)); } catch (e) {}
-      },
-      remove(k) {
-        delete mem[k];
-        try { window.localStorage.removeItem(k); } catch (e) {}
-        try { window.sessionStorage.removeItem(k); } catch (e) {}
-      }
-    };
-  })();
+    const SafeStore = (() => {
+      const mem = {};
+      return {
+        get(k) {
+          try { const v = window.localStorage.getItem(k); if (v !== null) return v; } catch (e) {}
+          try { const v = window.sessionStorage.getItem(k); if (v !== null) return v; } catch (e) {}
+          return Object.prototype.hasOwnProperty.call(mem, k) ? mem[k] : null;
+        },
+        set(k, v) {
+          mem[k] = String(v);
+          try { window.localStorage.setItem(k, String(v)); } catch (e) {}
+          try { window.sessionStorage.setItem(k, String(v)); } catch (e) {}
+        },
+        remove(k) {
+          delete mem[k];
+          try { window.localStorage.removeItem(k); } catch (e) {}
+          try { window.sessionStorage.removeItem(k); } catch (e) {}
+        }
+      };
+    })();
 
     const API_URL = "https://script.google.com/macros/s/AKfycbyiZ_LpslHCrajsiGpgKs4sVqkANtYoGFN4nbtF2D1KMXypoiA7gf5hEyBJFrsvd0HS/exec";
     const ADMIN_UPI = "ofbuzz@ptsbi";
@@ -316,6 +277,8 @@
     let lastMsgCount = -1;
     let chatTimer = null;
     let statusRefreshTimer = null;
+    let _userTouchedRate = false;
+    let _lastBaseRate = null;
 
     let _audioCtx = null;
     function unlockAudio() {
@@ -328,9 +291,7 @@
         if (_audioCtx.state === 'suspended') _audioCtx.resume().catch(() => {});
       } catch (e) {}
     }
-    ['pointerdown', 'touchstart', 'click', 'keydown'].forEach(ev => {
-      document.addEventListener(ev, unlockAudio, { passive: true });
-    });
+    ['pointerdown', 'touchstart', 'click', 'keydown'].forEach(ev => document.addEventListener(ev, unlockAudio, { passive: true }));
     function playPing() {
       unlockAudio();
       try {
@@ -339,33 +300,19 @@
         const now = _audioCtx.currentTime;
         [780, 980].forEach((freq, idx) => {
           const start = now + idx * 0.09;
-          const osc = _audioCtx.createOscillator();
-          const gain = _audioCtx.createGain();
-          osc.type = 'triangle';
-          osc.frequency.setValueAtTime(freq, start);
-          gain.gain.setValueAtTime(0.0001, start);
-          gain.gain.exponentialRampToValueAtTime(0.14, start + 0.015);
-          gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.11);
-          osc.connect(gain); gain.connect(_audioCtx.destination);
-          osc.start(start); osc.stop(start + 0.13);
+          const osc = _audioCtx.createOscillator(); const gain = _audioCtx.createGain();
+          osc.type = 'triangle'; osc.frequency.setValueAtTime(freq, start);
+          gain.gain.setValueAtTime(0.0001, start); gain.gain.exponentialRampToValueAtTime(0.14, start + 0.015); gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.11);
+          osc.connect(gain); gain.connect(_audioCtx.destination); osc.start(start); osc.stop(start + 0.13);
         });
       } catch (e) {}
     }
-
-    // Role-based display label resolver so Customer and Agent never share the same name
     function getChatRoleLabel(msg) {
       const role = String(msg.senderRole || '').toLowerCase();
-      if (role === 'buyer' || role === 'customer') {
-        const cname = (currentOrder && currentOrder.customerName) ? currentOrder.customerName : (msg.senderName || 'Customer');
-        return `Customer (${cname})`;
-      }
-      if (role === 'provider' || role === 'seller' || role === 'agent') {
-        const aname = (currentOrder && currentOrder.claimedByProviderName) ? currentOrder.claimedByProviderName : (msg.senderName || 'Agent');
-        return `Agent (${aname})`;
-      }
+      if (role === 'buyer' || role === 'customer') return `Customer (${(currentOrder && currentOrder.customerName) || msg.senderName || 'Customer'})`;
+      if (role === 'provider' || role === 'seller' || role === 'agent') return `Agent (${(currentOrder && currentOrder.claimedByProviderName) || msg.senderName || 'Agent'})`;
       return msg.senderName || 'Admin';
     }
-
     function setLoadingBar(active) { const b = document.getElementById('topProgress'); b.style.opacity = active ? '1' : '0'; b.style.width = active ? '75%' : '0%'; }
     function setBtnBusy(btn, busy, label) {
       if (!btn) return;
@@ -379,47 +326,59 @@
       toastBox.appendChild(el); setTimeout(() => el.remove(), durationMs);
     }
     async function apiCall(payload) { setLoadingBar(true); try { const r = await fetch(API_URL, { method: 'POST', body: JSON.stringify(payload) }); return await r.json(); } finally { setLoadingBar(false); } }
-    function switchTab(t) {
-      ['create', 'track'].forEach(x => document.getElementById('tab-' + x).classList.add('hidden'));
-      document.getElementById('tab-' + t).classList.remove('hidden');
-      renderSavedOrders();
-    }
+    function switchTab(t) { ['create', 'track'].forEach(x => document.getElementById('tab-' + x).classList.add('hidden')); document.getElementById('tab-' + t).classList.remove('hidden'); renderSavedOrders(); }
     function compressImageToBase64(file) {
       return new Promise((resolve) => {
         const reader = new FileReader();
         reader.onload = e => {
           const img = new Image();
           img.onload = () => {
-            const canvas = document.createElement('canvas');
-            const scale = Math.min(1, 720 / img.width);
+            const canvas = document.createElement('canvas'); const scale = Math.min(1, 720 / img.width);
             canvas.width = img.width * scale; canvas.height = img.height * scale;
-            canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-            resolve(canvas.toDataURL('image/jpeg', 0.65));
+            canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height); resolve(canvas.toDataURL('image/jpeg', 0.65));
           };
           img.src = e.target.result;
         };
         reader.readAsDataURL(file);
       });
     }
-    function togglePrepaidGate() {
-      const isPrepaid = paymentMode.value === 'PREPAID_UPI';
-      prepaidGateBox.classList.toggle('hidden', !isPrepaid);
-    }
-    async function initApp() {
-      try { const r = await fetch(`${API_URL}?action=getSettings`); const d = await r.json(); if (d.status==='success') appSettings = d.settings; } catch(e) {}
+    function togglePrepaidGate() { prepaidGateBox.classList.toggle('hidden', paymentMode.value !== 'PREPAID_UPI'); }
+
+    async function syncLiveSettings(forceResetSlider = false, btn = null) {
+      if (btn) setBtnBusy(btn, true, 'Syncing');
+      try {
+        const r = await fetch(`${API_URL}?action=getSettings&nocache=1&_t=${Date.now()}`, { cache: 'no-store' });
+        const d = await r.json();
+        if (d.status === 'success' && d.settings) appSettings = d.settings;
+      } catch (e) {
+        if (btn) showToast('Rate sync failed', 'error');
+      } finally {
+        if (btn) setBtnBusy(btn, false);
+      }
       const base = parseFloat(appSettings.base_rate_per_review || 5);
       const disc = parseFloat(appSettings.max_discount_percent || 25);
       const minQty = parseInt(appSettings.min_review_quantity || 5, 10);
       qtyInput.min = minQty;
       if (parseInt(qtyInput.value, 10) < minQty) qtyInput.value = minQty;
       displayBaseRate.textContent = `INR ${base.toFixed(2)} / rev`;
-      rateSlider.min = (base * (1 - disc/100)).toFixed(2);
+      rateSlider.min = (base * (1 - disc / 100)).toFixed(2);
       rateSlider.max = (base * 2).toFixed(2);
-      rateSlider.value = base;
+      if (forceResetSlider || !_userTouchedRate || _lastBaseRate !== base) {
+        rateSlider.value = base;
+        _lastBaseRate = base;
+      }
       recalcOffer();
+      if (btn) showToast(`Rate synced: INR ${base.toFixed(2)} / rev`, 'info', 2500);
+    }
+
+    async function initApp() {
+      rateSlider.addEventListener('input', () => { _userTouchedRate = true; });
+      await syncLiveSettings(true);
       togglePrepaidGate();
       renderSavedOrders();
+      setInterval(() => syncLiveSettings(false), 15000);
     }
+
     function recalcOffer() {
       const base = parseFloat(appSettings.base_rate_per_review || 5);
       const rate = parseFloat(rateSlider.value || base);
@@ -439,20 +398,15 @@
       const isPrepaid = paymentMode.value === 'PREPAID_UPI';
       const proofFile = createProofFile.files[0];
       if (isPrepaid && !proofFile) return showToast('Please pay via UPI and attach payment screenshot for Prepaid orders.', 'error');
-
       const btn = document.getElementById('submitBtn'); setBtnBusy(btn, true, 'Broadcasting');
       try {
         let proofB64 = '';
         if (proofFile) proofB64 = await compressImageToBase64(proofFile);
-        const res = await apiCall({
-          action: 'createOrder', customerName: custName.value.trim(), customerPhone: custPhone.value.trim(),
-          platform: platform.value, targetUrl: targetUrl.value.trim(), quantity: qty,
-          offeredRatePerReview: parseFloat(rateSlider.value), paymentMode: paymentMode.value, paymentProofBase64: proofB64
-        });
+        const res = await apiCall({ action: 'createOrder', customerName: custName.value.trim(), customerPhone: custPhone.value.trim(), platform: platform.value, targetUrl: targetUrl.value.trim(), quantity: qty, offeredRatePerReview: parseFloat(rateSlider.value), paymentMode: paymentMode.value, paymentProofBase64: proofB64 });
         if (res.status === 'success') {
           let saved = JSON.parse(SafeStore.get('ofbuzz_buyer_orders') || '[]');
           if (!saved.includes(res.orderId)) { saved.unshift(res.orderId); SafeStore.set('ofbuzz_buyer_orders', JSON.stringify(saved.slice(0, 6))); }
-          lookupOrderId.value = res.orderId; e.target.reset(); qtyInput.value = 5; recalcOffer(); togglePrepaidGate();
+          lookupOrderId.value = res.orderId; e.target.reset(); qtyInput.value = 5; _userTouchedRate = false; recalcOffer(); togglePrepaidGate();
           switchTab('track'); await loadOrderById(); showToast(`Live: ${res.orderId}`);
         } else showToast(res.message || 'Failed', 'error');
       } finally { setBtnBusy(btn, false); }
@@ -461,47 +415,32 @@
       const saved = JSON.parse(SafeStore.get('ofbuzz_buyer_orders') || '[]');
       recentOrdersBar.innerHTML = saved.map(id => `<button onclick="lookupOrderId.value='${id}';loadOrderById();" class="btn-press px-3 py-1.5 rounded-lg bg-[#F3EFE8] text-xs font-bold">${id}</button>`).join('');
     }
-    function copyCurrentOrderId() {
-      if (!currentOrder) return;
-      if (navigator.clipboard) navigator.clipboard.writeText(currentOrder.orderId).catch(() => {});
-      showToast(`Copied ${currentOrder.orderId}`, 'info', 2000);
-    }
+    function copyCurrentOrderId() { if (!currentOrder) return; if (navigator.clipboard) navigator.clipboard.writeText(currentOrder.orderId).catch(() => {}); showToast(`Copied ${currentOrder.orderId}`, 'info', 2000); }
     function renderOrderDetails(ord) {
-      currentOrder = ord;
-      activeOrderWorkspace.classList.remove('hidden');
+      currentOrder = ord; activeOrderWorkspace.classList.remove('hidden');
       ordTitle.textContent = `${currentOrder.orderId} (${currentOrder.platform})`;
       ordTotalAmt.textContent = `INR ${currentOrder.totalAmount}`;
       ordRateInfo.textContent = `${currentOrder.quantity} @ INR ${currentOrder.offeredRatePerReview}`;
       ordBadgeStatus.textContent = currentOrder.orderStatus;
       ordBillingBadge.textContent = `${currentOrder.billingType || 'PREPAID'} | ${currentOrder.paymentStatus}`;
-      if (currentOrder.claimedByProviderName) {
-        assignedAgentLine.classList.remove('hidden');
-        assignedAgentLine.textContent = `Assigned Agent: ${currentOrder.claimedByProviderName}`;
-      } else {
-        assignedAgentLine.classList.add('hidden');
-      }
+      if (currentOrder.claimedByProviderName) { assignedAgentLine.classList.remove('hidden'); assignedAgentLine.textContent = `Assigned Agent: ${currentOrder.claimedByProviderName}`; }
+      else assignedAgentLine.classList.add('hidden');
       radarBoostBox.classList.toggle('hidden', currentOrder.orderStatus !== 'OPEN');
       refundNoticeBox.classList.toggle('hidden', currentOrder.orderStatus !== 'CANCELLED');
-      if (currentOrder.paymentProofBase64) {
-        buyerUploadedProofBox.classList.remove('hidden');
-        buyerUploadedProofImg.src = currentOrder.paymentProofBase64;
-      } else buyerUploadedProofBox.classList.add('hidden');
+      if (currentOrder.paymentProofBase64) { buyerUploadedProofBox.classList.remove('hidden'); buyerUploadedProofImg.src = currentOrder.paymentProofBase64; }
+      else buyerUploadedProofBox.classList.add('hidden');
       const upiUri = `upi://pay?pa=${encodeURIComponent(ADMIN_UPI)}&pn=Ofbuzz&am=${currentOrder.totalAmount}&cu=INR&tn=${encodeURIComponent(currentOrder.orderId)}`;
-      dynamicUpiBtn.href = upiUri;
-      dynamicQrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(upiUri)}`;
+      dynamicUpiBtn.href = upiUri; dynamicQrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(upiUri)}`;
     }
     async function silentRefreshOrderStatus() {
       if (!currentOrder) return;
       try {
-        const r = await fetch(`${API_URL}?action=getOrders&role=customer&orderId=${encodeURIComponent(currentOrder.orderId)}`);
+        const r = await fetch(`${API_URL}?action=getOrders&role=customer&orderId=${encodeURIComponent(currentOrder.orderId)}&_t=${Date.now()}`, { cache: 'no-store' });
         const d = await r.json();
         if (d.status === 'success' && d.orders.length) {
           const prevStatus = currentOrder.orderStatus;
           renderOrderDetails(d.orders[0]);
-          if (prevStatus === 'OPEN' && d.orders[0].orderStatus === 'CLAIMED') {
-            playPing();
-            showToast(`Agent (${d.orders[0].claimedByProviderName || 'Agent'}) accepted your order!`, 'info', 4500, 'Agent Assigned');
-          }
+          if (prevStatus === 'OPEN' && d.orders[0].orderStatus === 'CLAIMED') { playPing(); showToast(`Agent (${d.orders[0].claimedByProviderName || 'Agent'}) accepted your order!`, 'info', 4500, 'Agent Assigned'); }
         }
       } catch (e) {}
     }
@@ -509,110 +448,46 @@
       const oid = lookupOrderId.value.trim().toUpperCase(); if (!oid) return;
       const btn = document.getElementById('searchOrderBtn'); setBtnBusy(btn, true, 'Searching');
       try {
-        const r = await fetch(`${API_URL}?action=getOrders&role=customer&orderId=${encodeURIComponent(oid)}`);
+        const r = await fetch(`${API_URL}?action=getOrders&role=customer&orderId=${encodeURIComponent(oid)}&_t=${Date.now()}`, { cache: 'no-store' });
         const d = await r.json();
         if (d.status === 'success' && d.orders.length) {
-          lastMsgCount = -1;
-          renderOrderDetails(d.orders[0]);
-          await fetchChat();
-          if (chatTimer) clearInterval(chatTimer);
-          chatTimer = setInterval(fetchChat, 2500);
-          if (statusRefreshTimer) clearInterval(statusRefreshTimer);
-          statusRefreshTimer = setInterval(silentRefreshOrderStatus, 6000);
+          lastMsgCount = -1; renderOrderDetails(d.orders[0]); await fetchChat();
+          if (chatTimer) clearInterval(chatTimer); chatTimer = setInterval(fetchChat, 2500);
+          if (statusRefreshTimer) clearInterval(statusRefreshTimer); statusRefreshTimer = setInterval(silentRefreshOrderStatus, 6000);
         } else showToast('Order not found', 'error');
       } finally { setBtnBusy(btn, false); }
     }
-    async function boostPrice(addPerReview, btn) {
-      setBtnBusy(btn, true, 'Boosting');
-      try {
-        const res = await apiCall({ action: 'boostOrderPrice', orderId: currentOrder.orderId, addPerReview });
-        showToast(res.message || 'Bid boosted');
-        await loadOrderById();
-      } finally { setBtnBusy(btn, false); }
-    }
-    function openCancelModal() {
-      if (!currentOrder) return;
-      cancelModalOrderLabel.textContent = currentOrder.orderId;
-      cancelConfirmModal.classList.remove('hidden');
-      cancelConfirmModal.classList.add('flex');
-    }
-    function closeCancelModal() {
-      cancelConfirmModal.classList.add('hidden');
-      cancelConfirmModal.classList.remove('flex');
-    }
+    async function boostPrice(addPerReview, btn) { setBtnBusy(btn, true, 'Boosting'); try { const res = await apiCall({ action: 'boostOrderPrice', orderId: currentOrder.orderId, addPerReview }); showToast(res.message || 'Bid boosted'); await loadOrderById(); } finally { setBtnBusy(btn, false); } }
+    function openCancelModal() { if (!currentOrder) return; cancelModalOrderLabel.textContent = currentOrder.orderId; cancelConfirmModal.classList.remove('hidden'); cancelConfirmModal.classList.add('flex'); }
+    function closeCancelModal() { cancelConfirmModal.classList.add('hidden'); cancelConfirmModal.classList.remove('flex'); }
     async function executeCancelOrder() {
       if (!currentOrder) return;
-      const btn = document.getElementById('confirmCancelActionBtn');
-      setBtnBusy(btn, true, 'Cancelling');
-      try {
-        const res = await apiCall({ action: 'cancelOrder', orderId: currentOrder.orderId });
-        closeCancelModal();
-        showToast(res.message, res.status === 'success' ? 'info' : 'error');
-        await loadOrderById();
-      } finally { setBtnBusy(btn, false); }
+      const btn = document.getElementById('confirmCancelActionBtn'); setBtnBusy(btn, true, 'Cancelling');
+      try { const res = await apiCall({ action: 'cancelOrder', orderId: currentOrder.orderId }); closeCancelModal(); showToast(res.message, res.status === 'success' ? 'info' : 'error'); await loadOrderById(); } finally { setBtnBusy(btn, false); }
     }
-    async function uploadOrderProof(e) {
-      const f = e.target.files[0]; if (!f || !currentOrder) return;
-      const b64 = await compressImageToBase64(f);
-      await apiCall({ action: 'submitOrderPayment', orderId: currentOrder.orderId, paymentMode: currentOrder.paymentMode, paymentProofBase64: b64 });
-      showToast('Proof uploaded'); loadOrderById();
-    }
+    async function uploadOrderProof(e) { const f = e.target.files[0]; if (!f || !currentOrder) return; const b64 = await compressImageToBase64(f); await apiCall({ action: 'submitOrderPayment', orderId: currentOrder.orderId, paymentMode: currentOrder.paymentMode, paymentProofBase64: b64 }); showToast('Proof uploaded'); loadOrderById(); }
     async function fetchChat() {
       if (!currentOrder) return;
-      const r = await fetch(`${API_URL}?action=getMessages&orderId=${encodeURIComponent(currentOrder.orderId)}`);
-      const d = await r.json();
-      const msgs = d.messages || [];
+      const r = await fetch(`${API_URL}?action=getMessages&orderId=${encodeURIComponent(currentOrder.orderId)}&_t=${Date.now()}`, { cache: 'no-store' });
+      const d = await r.json(); const msgs = d.messages || [];
       if (msgs.length === lastMsgCount) return;
-      const isInitial = lastMsgCount === -1;
-      const newIncoming = msgs.slice(Math.max(0, lastMsgCount)).filter(m => m.senderRole !== 'buyer');
+      const isInitial = lastMsgCount === -1; const newIncoming = msgs.slice(Math.max(0, lastMsgCount)).filter(m => m.senderRole !== 'buyer');
       lastMsgCount = msgs.length;
-      if (!isInitial && newIncoming.length > 0) {
-        const latest = newIncoming[newIncoming.length - 1];
-        playPing();
-        showToast(`${getChatRoleLabel(latest)}: ${latest.message}`, 'info', 2200, 'New Message');
-      }
-      chatMessages.innerHTML = msgs.map(m => {
-        const isCustomer = m.senderRole === 'buyer';
-        const label = getChatRoleLabel(m);
-        return `<div class="p-3 rounded-2xl text-xs fade-in ${isCustomer ? 'bg-[#800020] text-white ml-auto max-w-[80%]' : 'bg-[#F3EFE8] text-[#141110] max-w-[80%]'}">
-          <div class="text-[10px] font-extrabold uppercase tracking-wider opacity-80 mb-0.5">${label}</div>
-          <div>${m.message}</div>
-        </div>`;
-      }).join('');
+      if (!isInitial && newIncoming.length > 0) { const latest = newIncoming[newIncoming.length - 1]; playPing(); showToast(`${getChatRoleLabel(latest)}: ${latest.message}`, 'info', 2200, 'New Message'); }
+      chatMessages.innerHTML = msgs.map(m => `<div class="p-3 rounded-2xl text-xs fade-in ${m.senderRole==='buyer'?'bg-[#800020] text-white ml-auto max-w-[80%]':'bg-[#F3EFE8] text-[#141110] max-w-[80%]'}"><div class="text-[10px] font-extrabold uppercase tracking-wider opacity-80 mb-0.5">${getChatRoleLabel(m)}</div><div>${m.message}</div></div>`).join('');
       chatMessages.scrollTop = chatMessages.scrollHeight;
     }
-    async function sendQuickCustomerMsg(text) {
-      if (!currentOrder) return;
-      chatInput.value = text;
-      await sendChatMessage(new Event('submit'));
-    }
+    async function sendQuickCustomerMsg(text) { if (!currentOrder) return; chatInput.value = text; await sendChatMessage(new Event('submit')); }
     async function sendChatMessage(e) {
-      e.preventDefault();
-      if (!currentOrder) return;
+      e.preventDefault(); if (!currentOrder) return;
       const text = chatInput.value.trim(); if (!text) return;
       const customerLabel = `Customer (${currentOrder.customerName || 'Customer'})`;
-      chatMessages.insertAdjacentHTML('beforeend', `<div class="p-3 rounded-2xl text-xs bg-[#800020]/75 text-white ml-auto max-w-[80%]">
-        <div class="text-[10px] font-extrabold uppercase tracking-wider opacity-80 mb-0.5">${customerLabel}</div>
-        <div>${text}</div>
-      </div>`);
-      chatMessages.scrollTop = chatMessages.scrollHeight;
-      chatInput.value = '';
-      await apiCall({
-        action: 'sendMessage',
-        orderId: currentOrder.orderId,
-        senderRole: 'buyer',
-        senderId: currentOrder.orderId,
-        senderName: customerLabel,
-        message: text
-      });
-      lastMsgCount = -1;
-      fetchChat();
+      chatMessages.insertAdjacentHTML('beforeend', `<div class="p-3 rounded-2xl text-xs bg-[#800020]/75 text-white ml-auto max-w-[80%]"><div class="text-[10px] font-extrabold uppercase tracking-wider opacity-80 mb-0.5">${customerLabel}</div><div>${text}</div></div>`);
+      chatMessages.scrollTop = chatMessages.scrollHeight; chatInput.value = '';
+      await apiCall({ action: 'sendMessage', orderId: currentOrder.orderId, senderRole: 'buyer', senderId: currentOrder.orderId, senderName: customerLabel, message: text });
+      lastMsgCount = -1; fetchChat();
     }
-    async function submitSupportTicket(e) {
-      e.preventDefault();
-      const res = await apiCall({ action: 'createTicket', userRole: 'Buyer', userName: tktName.value.trim(), userEmail: tktEmail.value.trim(), subject: tktSubject.value.trim(), description: tktDesc.value.trim() });
-      showToast(res.message); e.target.reset();
-    }
+    async function submitSupportTicket(e) { e.preventDefault(); const res = await apiCall({ action: 'createTicket', userRole: 'Buyer', userName: tktName.value.trim(), userEmail: tktEmail.value.trim(), subject: tktSubject.value.trim(), description: tktDesc.value.trim() }); showToast(res.message); e.target.reset(); }
     initApp();
   </script>
 </body>
