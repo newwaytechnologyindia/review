@@ -72,7 +72,7 @@
   <div class="ambient-grid"></div>
   <div id="topProgress" class="status-bar"></div>
 
-  <!-- On-Screen Notification Stack (Always visible in-page, even inside Google Sites iframes) -->
+  <!-- On-Screen Notification Stack -->
   <div id="toastBox" class="fixed top-24 right-4 sm:right-6 z-50 flex flex-col gap-2.5 max-w-sm w-[calc(100vw-2rem)] pointer-events-none"></div>
 
   <!-- Payment Proof Modal -->
@@ -111,7 +111,7 @@
         <img src="https://i.pinimg.com/736x/98/0a/b3/980ab3aefe9b8da68321b1576bae328a.jpg" alt="Ofbuzz" class="h-11 w-11 rounded-xl border border-[#C6A253] object-cover" />
         <div>
           <span class="serif text-2xl font-bold tracking-tight block leading-none">WESERVE</span>
-          <span class="text-[10px] uppercase tracking-[0.24em] text-[#C6A253] font-bold">Provider Desk</span>
+          <span class="text-[10px] uppercase tracking-[0.24em] text-[#C6A253] font-bold">Agent Desk</span>
         </div>
       </div>
       <div id="headerUserControls" class="hidden items-center gap-2.5">
@@ -140,8 +140,8 @@
   <main id="authSection" class="max-w-6xl mx-auto px-4 sm:px-6 py-12 w-full flex-1">
     <div class="grid lg:grid-cols-12 gap-8 items-start">
       <div class="lg:col-span-5 luxury-card rounded-3xl p-7 fade-in">
-        <span class="text-[10px] uppercase tracking-[0.22em] text-[#800020] font-bold">Verified Sellers Only</span>
-        <h2 class="serif text-3xl font-bold mt-1 mb-2">Provider Sign In</h2>
+        <span class="text-[10px] uppercase tracking-[0.22em] text-[#800020] font-bold">Verified Agents Only</span>
+        <h2 class="serif text-3xl font-bold mt-1 mb-2">Agent Sign In</h2>
         <form onsubmit="handleLogin(event)" class="space-y-4">
           <input type="text" id="loginId" required placeholder="Registered Email or Phone" class="w-full px-4 py-3 rounded-xl bg-[#FAF8F5] border border-black/15 text-sm" />
           <input type="password" id="loginPass" required placeholder="Password" class="w-full px-4 py-3 rounded-xl bg-[#FAF8F5] border border-black/15 text-sm" />
@@ -198,14 +198,26 @@
 
     <div id="pview-myorders" class="hidden grid lg:grid-cols-12 gap-6">
       <div class="lg:col-span-6 space-y-4" id="myClaimedList"></div>
-      <div class="lg:col-span-6 luxury-card rounded-3xl p-6 flex flex-col h-[540px]">
+      <div class="lg:col-span-6 luxury-card rounded-3xl p-6 flex flex-col h-[560px]">
         <div class="flex justify-between items-center border-b border-black/10 pb-3">
-          <h4 class="serif text-xl font-bold" id="sellerChatHeader">Select an Order to Message</h4>
-          <span class="text-[11px] font-semibold text-[#800020] bg-[#800020]/10 px-2.5 py-1 rounded-full">Disappearing messages (24h after completion)</span>
+          <div>
+            <h4 class="serif text-xl font-bold" id="sellerChatHeader">Select an Order to Message</h4>
+            <span class="text-[10px] text-black/55">You appear as <strong>Agent</strong> • Buyer appears as <strong>Customer</strong></span>
+          </div>
+          <span class="text-[10px] font-semibold text-[#800020] bg-[#800020]/10 px-2.5 py-1 rounded-full">Disappearing (24h)</span>
         </div>
+
         <div id="sellerChatBox" class="flex-1 overflow-y-auto py-4 space-y-2.5"></div>
+
+        <!-- Quick Agent Replies -->
+        <div class="flex flex-wrap gap-1.5 pb-2.5">
+          <button type="button" onclick="sendQuickSellerMsg('Order accepted! Starting your reviews shortly.')" class="btn-press px-2.5 py-1 rounded-lg bg-[#F3EFE8] text-[11px] font-semibold">Starting now</button>
+          <button type="button" onclick="sendQuickSellerMsg('Reviews submitted! Please verify and confirm.')" class="btn-press px-2.5 py-1 rounded-lg bg-[#F3EFE8] text-[11px] font-semibold">Submitted</button>
+          <button type="button" onclick="sendQuickSellerMsg('Please share payment screenshot / UPI confirmation.')" class="btn-press px-2.5 py-1 rounded-lg bg-[#F3EFE8] text-[11px] font-semibold">Share proof</button>
+        </div>
+
         <form onsubmit="sendSellerChat(event)" class="pt-3 border-t border-black/10 flex gap-2">
-          <input type="text" id="sellerChatInput" required placeholder="Send message to buyer..." class="flex-1 px-4 py-3 rounded-xl bg-[#FAF8F5] border border-black/15 text-sm" />
+          <input type="text" id="sellerChatInput" required placeholder="Message Customer as Agent..." class="flex-1 px-4 py-3 rounded-xl bg-[#FAF8F5] border border-black/15 text-sm" />
           <button type="submit" class="btn-press btn-maroon px-5 py-3 rounded-xl text-xs font-bold uppercase">Send</button>
         </form>
       </div>
@@ -373,6 +385,21 @@
       _ringMuted = false; muteRingBtn.textContent = 'Mute Ring';
       playRingBurst();
       showToast('Playing long ringtone pattern (loops automatically when inquiries are open)', 'info', 4500, 'Ring Test');
+    }
+
+    // Role-based display label resolver so Customer and Agent never share the same name
+    function getSellerChatRoleLabel(msg) {
+      const role = String(msg.senderRole || '').toLowerCase();
+      const activeOrd = allProviderOrders.find(o => o.orderId === selectedChatOrderId);
+      if (role === 'provider' || role === 'seller' || role === 'agent') {
+        const aname = (provider && provider.name) ? provider.name : (msg.senderName || 'Agent');
+        return `Agent (${aname})`;
+      }
+      if (role === 'buyer' || role === 'customer') {
+        const cname = (activeOrd && activeOrd.customerName) ? activeOrd.customerName : (msg.senderName || 'Customer');
+        return `Customer (${cname})`;
+      }
+      return msg.senderName || 'Admin';
     }
 
     function pushInboxAlert(title, msg, kind) {
@@ -622,13 +649,14 @@
             <span class="font-bold text-sm">${o.orderId} (${o.orderStatus})</span>
             <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold ${o.billingType==='POSTPAID'?'bg-amber-100 text-amber-900':'bg-emerald-100 text-emerald-900'}">${o.billingType || 'PREPAID'} | ${o.paymentStatus}</span>
           </div>
+          <div class="text-[11px] text-black/65 font-semibold">Customer: ${o.customerName || 'Customer'} • Qty: ${o.quantity}</div>
           <a href="${o.targetUrl}" target="_blank" class="text-xs text-[#800020] underline block truncate">${o.targetUrl}</a>
           ${o.hasPaymentProof ? `<button onclick="viewBuyerPaymentProof('${o.orderId}', this)" class="btn-press text-[11px] font-bold text-[#800020] underline">Inspect Payment Proof</button>` : ''}
           <div class="flex flex-wrap gap-2 pt-1 items-center">
             ${!isDone
               ? `<button onclick="markDone('${o.orderId}', this)" class="btn-press px-3.5 py-2 rounded-xl bg-emerald-700 text-white text-xs font-bold">Mark Completed</button>`
               : `<span class="px-3.5 py-2 rounded-xl bg-emerald-100 text-emerald-900 text-xs font-extrabold">Completed</span>`}
-            <button onclick="openSellerChat('${o.orderId}')" class="btn-press btn-maroon px-3.5 py-2 rounded-xl text-xs font-bold">Message Buyer</button>
+            <button onclick="openSellerChat('${o.orderId}')" class="btn-press btn-maroon px-3.5 py-2 rounded-xl text-xs font-bold">Message Customer</button>
           </div>
         </div>`;
       }).join('') : `<div class="luxury-card rounded-3xl p-8 text-center text-xs text-black/60">No locked orders.</div>`;
@@ -642,7 +670,8 @@
 
     async function openSellerChat(orderId) {
       selectedChatOrderId = orderId; lastSellerMsgCount = -1;
-      sellerChatHeader.textContent = `Message Buyer: ${orderId}`;
+      const ord = allProviderOrders.find(o => o.orderId === orderId);
+      sellerChatHeader.textContent = `Message Customer (${ord ? ord.customerName : 'Customer'}): ${orderId}`;
       await fetchSellerChat();
       if (sellerChatTimer) clearInterval(sellerChatTimer);
       sellerChatTimer = setInterval(fetchSellerChat, 2500);
@@ -660,21 +689,45 @@
       if (!isInitial && newIncoming.length > 0) {
         const latest = newIncoming[newIncoming.length - 1];
         playShortChatPing();
-        showToast(`${latest.senderName}: ${latest.message}`, 'info', 2200, 'New Message');
-        fireNativeNotification(`Message from ${latest.senderName}`, latest.message, false);
+        showToast(`${getSellerChatRoleLabel(latest)}: ${latest.message}`, 'info', 2200, 'New Message');
+        fireNativeNotification(`Message from ${getSellerChatRoleLabel(latest)}`, latest.message, false);
       }
-      sellerChatBox.innerHTML = msgs.map(m => `<div class="p-3 rounded-2xl text-xs fade-in ${m.senderRole==='provider'?'bg-[#141110] text-white ml-auto max-w-[80%]':'bg-[#F3EFE8] max-w-[80%]'}"><b>${m.senderName}:</b> ${m.message}</div>`).join('');
+      sellerChatBox.innerHTML = msgs.map(m => {
+        const isAgent = m.senderRole === 'provider';
+        const label = getSellerChatRoleLabel(m);
+        return `<div class="p-3 rounded-2xl text-xs fade-in ${isAgent ? 'bg-[#141110] text-white ml-auto max-w-[80%]' : 'bg-[#F3EFE8] text-[#141110] max-w-[80%]'}">
+          <div class="text-[10px] font-extrabold uppercase tracking-wider opacity-80 mb-0.5">${label}</div>
+          <div>${m.message}</div>
+        </div>`;
+      }).join('');
       sellerChatBox.scrollTop = sellerChatBox.scrollHeight;
+    }
+
+    async function sendQuickSellerMsg(text) {
+      if (!selectedChatOrderId) return showToast('Select an order first', 'error', 3000, 'Chat');
+      sellerChatInput.value = text;
+      await sendSellerChat(new Event('submit'));
     }
 
     async function sendSellerChat(e) {
       e.preventDefault();
       if (!selectedChatOrderId) return showToast('Select an order first', 'error', 3000, 'Chat');
       const text = sellerChatInput.value.trim(); if (!text) return;
-      sellerChatBox.insertAdjacentHTML('beforeend', `<div class="p-3 rounded-2xl text-xs bg-[#141110]/70 text-white ml-auto max-w-[80%]"><b>${provider.name}:</b> ${text}</div>`);
+      const agentLabel = `Agent (${provider.name || 'Agent'})`;
+      sellerChatBox.insertAdjacentHTML('beforeend', `<div class="p-3 rounded-2xl text-xs bg-[#141110]/75 text-white ml-auto max-w-[80%]">
+        <div class="text-[10px] font-extrabold uppercase tracking-wider opacity-80 mb-0.5">${agentLabel}</div>
+        <div>${text}</div>
+      </div>`);
       sellerChatBox.scrollTop = sellerChatBox.scrollHeight;
       sellerChatInput.value = '';
-      await apiCall({ action: 'sendMessage', orderId: selectedChatOrderId, senderRole: 'provider', senderId: provider.providerId, senderName: provider.name, message: text });
+      await apiCall({
+        action: 'sendMessage',
+        orderId: selectedChatOrderId,
+        senderRole: 'provider',
+        senderId: provider.providerId,
+        senderName: agentLabel,
+        message: text
+      });
       lastSellerMsgCount = -1;
       fetchSellerChat();
     }
